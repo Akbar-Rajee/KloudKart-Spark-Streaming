@@ -58,7 +58,7 @@ Warm-up itself takes ~13 s but happens before any file is waited on. `ops.sh sta
 ## Risks to the 30-second target, and their margin
 | Risk | Today | When it bites | Mitigation |
 |---|---|---|---|
-| Listing a growing landing folder over the Windows bind mount | ~1–2.5 s with 100–200 files | Many thousands of files (a full day is ~28,800 files at one per 3 s) | Archive processed files out of the watched folder, or put `landing/` on a Docker volume (compose file comments); measured under load in the load test |
+| Listing a growing landing folder over the Windows bind mount | ~1–2.5 s with 100–200 files; **6.7–8.7 s with 540 files** (measured 2026-12-17 13:08, Stage 6); one batch reached 30.2 s | Many thousands of files (a full day is ~28,800 files at one per 3 s) | Archive processed files out of the watched folder, or put `landing/` on a Docker volume (compose file comments); measured under load in the load test |
 | Trigger wait | 5 s worst case | — | Could go to 2 s; costs more empty listings |
 | A large catch-up batch after downtime | 23 files in 3.1 s; 33 files in 3.8 s | Hours of backlog | `maxFilesPerTrigger` bounds each batch; a 1,909-line catch-up batch took ~4 s end to end (~450 events/s, roughly 15–20× the normal feed rate) |
 | Job crash | 40–70 s for files landing during the outage | Any crash | Freshness alert + runbook |

@@ -257,6 +257,43 @@ def start_query():
             .start())
 
 
+def checkpoint_guard():
+    """Refuse to start if the checkpoint and the database disagree.
+
+    Every batch (even an empty one) leaves a batch_log row, so the database's last
+    batch must equal the checkpoint's last committed batch, or be exactly one ahead
+    (job died after the DB commit, before Spark's). Anything else means one side was
+    deleted or restored, and starting would LOSE data:
+      - checkpoint deleted, same QUERY_NAME: Spark restarts at batch 0, the sentinel
+        says "already committed" for 0..N, and new files are skipped for ever;
+      - checkpoint older than the database: same, for the gap;
+      - database older than the checkpoint: Spark never re-reads those files.
+    Fix (runbook.md, "Checkpoint"): start under a NEW QUERY_NAME, or restore the
+    matching backup. CHECKPOINT_GUARD=off overrides it (last resort; see runbook)."""
+    commits = os.path.join(CHECKPOINT, "commits")
+    ids = [int(n) for n in os.listdir(commits) if n.isdigit()] if os.path.isdir(commits) else []
+    ckpt_last = max(ids) if ids else None
+    db_last = sink.last_committed_batch()
+    rec = {"event": "checkpoint_guard", "checkpoint_last_batch": ckpt_last, "database_last_batch": db_last}
+    c, d = (-1 if ckpt_last is None else ckpt_last), (-1 if db_last is None else db_last)
+    if d in (c, c + 1):
+        log.info(json.dumps({**rec, "result": "ok"}))
+        return
+    if ckpt_last is None:
+        why = (f"the checkpoint {CHECKPOINT} is empty but the database already has batches 0..{db_last} "
+               f"for {QUERY_NAME}: new files would be skipped as 'already committed'")
+    elif d > c:
+        why = f"the checkpoint is {d - c} batches behind the database (restored from an old copy?)"
+    else:
+        why = f"the database is {c - d} batches behind the checkpoint (database restored?): those files would never be loaded"
+    if os.environ.get("CHECKPOINT_GUARD", "on").lower() == "off":
+        log.warning(json.dumps({**rec, "result": "OVERRIDDEN", "reason": why}))
+        return
+    log.error(json.dumps({**rec, "result": "REFUSED", "reason": why,
+                          "fix": "start under a new QUERY_NAME (see runbook.md, Checkpoint)"}))
+    raise SystemExit(3)
+
+
 def main():
     log.info(json.dumps({"event": "job_start", "query_name": QUERY_NAME, "source": SOURCE,
                          "landing": LANDING_DIR, "checkpoint": CHECKPOINT,
@@ -266,6 +303,7 @@ def main():
                          "cores": spark.sparkContext.defaultParallelism}))
     if os.path.exists(STOP_FILE):
         os.remove(STOP_FILE)
+    checkpoint_guard()
     warm_up()
     restart_times = []
     last_logged = None

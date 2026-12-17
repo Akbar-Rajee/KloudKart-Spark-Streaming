@@ -26,6 +26,7 @@ import json
 import os
 import re
 import sys
+import time
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -36,6 +37,9 @@ import psycopg
 ap = argparse.ArgumentParser()
 ap.add_argument("--landing", default=os.environ.get("LANDING_DIR", "/opt/kloudkart/landing"))
 ap.add_argument("--query", default=None, help="limit C7 to one query name")
+ap.add_argument("--wait", type=int, default=90,
+                help="with --all: seconds to wait for the job to load every file on disk "
+                     "before taking the snapshot (default 90)")
 ap.add_argument("--out", default=None, help="also write the JSON result here")
 ap.add_argument("--all", action="store_true",
                 help="expect EVERY file on disk to be loaded (use once the feed has stopped "
@@ -54,6 +58,23 @@ MIN_TS = datetime(2020, 1, 1, tzinfo=timezone.utc)
 conn = psycopg.connect(host=os.environ["PGHOST"], port=os.environ["PGPORT"],
                        dbname=os.environ["PGDATABASE"], user=os.environ["PGUSER"],
                        password=os.environ["PGPASSWORD"])
+
+if args.all:
+    # --all compares EVERY file on disk with the database. If the job is still
+    # loading the last files, the snapshot below would miss them and C1-C4 would
+    # report "missing events" that are merely not committed yet (seen on
+    # 2026-12-17: batch 125 committed 1 s after the snapshot). So: wait until every
+    # file that is on disk now is in the manifest, THEN take the snapshot.
+    conn.autocommit = True
+    wanted = {f.name for f in Path(args.landing).glob("events_*.csv")}
+    deadline = time.time() + args.wait
+    while True:
+        loaded = {r[0] for r in conn.execute(
+            "SELECT source_file FROM kloudkart.file_manifest WHERE source_file = ANY(%s)", (list(wanted),))}
+        if wanted <= loaded or time.time() > deadline:
+            break
+        time.sleep(3)
+    conn.autocommit = False
 # one consistent snapshot for every query below, so a batch committing while we
 # run cannot make the manifest and the event counts disagree
 conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
@@ -205,7 +226,12 @@ check("C5_scoreboard_equals_raw", mm == 0 and sb_total == len(db_ids), mismatche
 man = MANIFEST
 partial = {k: (man[k], files_on_disk[k]) for k in man if k in files_on_disk and man[k] != files_on_disk[k]}
 pending = sorted((set(files_on_disk) - set(man)) | set(skipped_unread))
-check("C6_files_read_whole", not partial, files_in_manifest=len(man), partially_read=partial,
+# with --all, an unread file is a failure too (and is named as the likely cause of
+# any C1-C4 differences); without --all, unread files are reported, not judged
+check("C6_files_read_whole", not partial and not (args.all and pending),
+      note=("job has not loaded every file on disk yet: C1-C4 differences may only mean "
+            "'not caught up'; wait and re-run" if args.all and pending else None),
+      files_in_manifest=len(man), partially_read=partial,
       not_yet_read=len(pending), not_yet_read_sample=pending[:5])
 
 # C7 batch log

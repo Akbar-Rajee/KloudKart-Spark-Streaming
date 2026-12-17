@@ -1,0 +1,157 @@
+{
+  "checked_at": "2026-12-17T13:06:06.049761+00:00",
+  "landing": "/opt/kloudkart/landing",
+  "mode": "all files on disk",
+  "unread_files_excluded": 0,
+  "files_on_disk": 525,
+  "data_lines_on_disk": 62865,
+  "expected_events": 55705,
+  "expected_quarantine": 607,
+  "checks": {
+    "C1_events_exact": {
+      "pass": false,
+      "expected": 55705,
+      "in_db": 54702,
+      "missing": 1003,
+      "unexpected": 0,
+      "missing_sample": [
+        "e-002788b2eb972",
+        "e-00ad1405a629a",
+        "e-00fa5e59755c5",
+        "e-0148e66d15b67",
+        "e-015916b1b9b66"
+      ]
+    },
+    "C2_quarantine_exact": {
+      "pass": false,
+      "expected": 607,
+      "in_db": 601,
+      "by_reason": {
+        "invalid_quantity": 299,
+        "truncated_row": 133,
+        "invalid_event_time": 175
+      }
+    },
+    "C3_counts_by_day_category_type": {
+      "pass": false,
+      "cells": 22,
+      "differences": {
+        "('2026-12-17', 'Phones and Accessories', 'add_to_cart')": [
+          2268,
+          2228
+        ],
+        "('2026-12-16', 'Fashion', 'add_to_cart')": [
+          5,
+          4
+        ],
+        "('2026-12-17', 'Appliances', 'add_to_cart')": [
+          1748,
+          1717
+        ],
+        "('2026-12-16', 'Appliances', 'view')": [
+          24,
+          23
+        ],
+        "('2026-12-17', 'Fashion', 'purchase')": [
+          383,
+          375
+        ],
+        "('2026-12-17', 'Groceries', 'view')": [
+          10873,
+          10690
+        ],
+        "('2026-12-16', 'Fashion', 'view')": [
+          24,
+          23
+        ],
+        "('2026-12-17', 'Phones and Accessories', 'view')": [
+          14130,
+          13872
+        ],
+        "('2026-12-17', 'Fashion', 'add_to_cart')": [
+          1713,
+          1683
+        ],
+        "('2026-12-17', 'Appliances', 'view')": [
+          10840,
+          10635
+        ],
+        "('2026-12-17', 'Groceries', 'purchase')": [
+          370,
+          365
+        ],
+        "('2026-12-17', 'Phones and Accessories', 'purchase')": [
+          538,
+          532
+        ],
+        "('2026-12-17', 'Appliances', 'purchase')": [
+          396,
+          385
+        ],
+        "('2026-12-17', 'Fashion', 'view')": [
+          10655,
+          10471
+        ],
+        "('2026-12-17', 'Groceries', 'add_to_cart')": [
+          1658,
+          1619
+        ]
+      }
+    },
+    "C4_purchases_per_day": {
+      "pass": false,
+      "per_day": {
+        "2026-12-16": {
+          "purchases": 2,
+          "value_ghs": "163.67"
+        },
+        "2026-12-17": {
+          "purchases": 1687,
+          "value_ghs": "3815852.62"
+        }
+      },
+      "differences": {
+        "2026-12-17": {
+          "expected": [
+            1687,
+            "3815852.62"
+          ],
+          "db": [
+            1657,
+            "3740638.51"
+          ]
+        }
+      }
+    },
+    "C5_scoreboard_equals_raw": {
+      "pass": true,
+      "mismatched_cells": 0,
+      "scoreboard_events": 54702,
+      "raw_events": 54702,
+      "scoreboard_purchases": 1659
+    },
+    "C6_files_read_whole": {
+      "pass": true,
+      "files_in_manifest": 520,
+      "partially_read": {},
+      "not_yet_read": 5,
+      "not_yet_read_sample": [
+        "events_800205_20261217T130529.csv",
+        "events_800206_20261217T130530.csv",
+        "events_800207_20261217T130532.csv",
+        "events_800208_20261217T130533.csv",
+        "events_800209_20261217T130535.csv"
+      ]
+    },
+    "C7_batch_log_adds_up": {
+      "pass": true,
+      "batches": 125,
+      "sum_inserted": 54702,
+      "rows_in_table": 54702,
+      "sum_valid": 61224,
+      "sum_duplicates": 6522
+    }
+  },
+  "all_pass": false
+}
+RECONCILIATION FAIL

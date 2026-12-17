@@ -37,6 +37,15 @@ case "${1:-status}" in
         echo "started: $QUERY_NAME (pid $(pids | head -1)); log: logs/${QUERY_NAME}.log"
         exit 0
       fi
+      if tail -n +"$((BEFORE + 1))" "$OUT" | grep -q '"result": "REFUSED"'; then
+        echo "REFUSED by the checkpoint guard:"
+        tail -n +"$((BEFORE + 1))" "$OUT" | grep '"result": "REFUSED"' | sed 's/.*"reason": "\([^"]*\)".*/  \1/'
+        echo "  -> runbook.md, section 'Checkpoint: deleted, lost or out of step'"
+        exit 3
+      fi
+      if [ -z "$(pids)" ]; then
+        echo "FAILED: the job exited during start-up. Last lines:"; tail -n 5 "$OUT"; exit 1
+      fi
     done
     echo "WARNING: no query_started line after 120 s; check: ops.sh logs"; exit 1 ;;
 

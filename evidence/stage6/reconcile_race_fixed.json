@@ -1,0 +1,74 @@
+RECONCILIATION PASS
+{
+  "checked_at": "2026-12-17T13:08:41.877348+00:00",
+  "landing": "/opt/kloudkart/landing",
+  "mode": "all files on disk",
+  "unread_files_excluded": 0,
+  "files_on_disk": 540,
+  "data_lines_on_disk": 65487,
+  "expected_events": 58290,
+  "expected_quarantine": 627,
+  "checks": {
+    "C1_events_exact": {
+      "pass": true,
+      "expected": 58290,
+      "in_db": 58290,
+      "missing": 0,
+      "unexpected": 0,
+      "missing_sample": []
+    },
+    "C2_quarantine_exact": {
+      "pass": true,
+      "expected": 627,
+      "in_db": 627,
+      "by_reason": {
+        "invalid_quantity": 307,
+        "truncated_row": 140,
+        "invalid_event_time": 180
+      }
+    },
+    "C3_counts_by_day_category_type": {
+      "pass": true,
+      "cells": 22,
+      "differences": {}
+    },
+    "C4_purchases_per_day": {
+      "pass": true,
+      "per_day": {
+        "2026-12-16": {
+          "purchases": 3,
+          "value_ghs": "695.21"
+        },
+        "2026-12-17": {
+          "purchases": 1764,
+          "value_ghs": "4040587.81"
+        }
+      },
+      "differences": {}
+    },
+    "C5_scoreboard_equals_raw": {
+      "pass": true,
+      "mismatched_cells": 0,
+      "scoreboard_events": 58290,
+      "raw_events": 58290,
+      "scoreboard_purchases": 1767
+    },
+    "C6_files_read_whole": {
+      "pass": true,
+      "note": null,
+      "files_in_manifest": 540,
+      "partially_read": {},
+      "not_yet_read": 0,
+      "not_yet_read_sample": []
+    },
+    "C7_batch_log_adds_up": {
+      "pass": true,
+      "batches": 128,
+      "sum_inserted": 58290,
+      "rows_in_table": 58290,
+      "sum_valid": 64829,
+      "sum_duplicates": 6539
+    }
+  },
+  "all_pass": true
+}

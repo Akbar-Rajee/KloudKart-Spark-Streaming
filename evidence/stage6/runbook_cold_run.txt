@@ -1,0 +1,45 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261217130916
+Username: AzureAD\AkbarRajee
+RunAs User: AzureAD\AkbarRajee
+Configuration Name: 
+Machine: AMALITECH-PC-GH (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command $__claudeCodeScript = $env:CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT; $env:CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT = $null; try { if ($PSVersionTable.PSVersion.Major -ge 7) { $ErrorView = 0 } } catch {}; Invoke-Expression -Command $__claudeCodeScript
+Process ID: 18588
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+## Section 3
+
+## Section 2: graceful stop
+
+## Section 5 (Drill 1 recovery): status, save evidence, start, logs
+
+
+
+
+Name                       Length
+----                       ------
+incident_20261217_1309.log  94179
+## Section 7: guard refusal as an on-call person would see it
+
+
+exit code: 3
+
+## Section 8: reconcile
+
+
+
+## Section 3 again
+
+**********************
+Windows PowerShell transcript end
+End time: 20261217131050
+**********************

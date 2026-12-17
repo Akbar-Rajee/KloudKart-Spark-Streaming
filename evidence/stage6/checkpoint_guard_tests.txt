@@ -1,0 +1,14 @@
+== Test 1: checkpoint deleted, same query name
+REFUSED by the checkpoint guard:
+  the checkpoint /tmp/guard_empty_4420/shopper_events_v1 is empty but the database already has batches 0..122 for shopper_events_v1: new files would be skipped as 'already committed'
+  -> runbook.md, section 'Checkpoint: deleted, lost or out of step'
+== Test 2: checkpoint restored from an older copy (3 batches behind)
+REFUSED by the checkpoint guard:
+  the checkpoint is 3 batches behind the database (restored from an old copy?)
+  -> runbook.md, section 'Checkpoint: deleted, lost or out of step'
+== Test 3: normal restart (checkpoint and database agree)
+started: shopper_events_v1 (pid 16155); log: logs/shopper_events_v1.log
+2026-12-17T13:03:28 ERROR kloudkart {"event": "checkpoint_guard", "checkpoint_last_batch": null, "database_last_batch": 122, "result": "REFUSED", "reason": "the checkpoint /tmp/guard_empty_4420/shopper_events_v1 is empty but the d
+2026-12-17T13:03:47 ERROR kloudkart {"event": "checkpoint_guard", "checkpoint_last_batch": 119, "database_last_batch": 122, "result": "REFUSED", "reason": "the checkpoint is 3 batches behind the database (restored from an old copy
+2026-12-17T13:03:56 INFO kloudkart {"event": "checkpoint_guard", "checkpoint_last_batch": 122, "database_last_batch": 122, "result": "ok"}
+batch_log max still 122

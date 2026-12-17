@@ -154,8 +154,9 @@ KloudKart-Spark-Streaming/
 - **Result:** FIRING 47 s after stop, RESOLVED 93 s after restart; flash pace max lag 19.8 s with 0 alerts; reminder cadence and no re-send after a monitor restart proven; reconcile 7/7 over 505 files. ADR-005; evidence in `evidence/stage5/`.
 
 ### Stage 6 — Runbook (before the drills!)  → `runbook.md`
-- [ ] Start/stop/check, healthy vs stuck, alert response, Drill 1 recovery, Drill 2 procedure, when a checkpoint may/may not be deleted
+- [x] Start/stop/check, healthy vs stuck, alert response, Drill 1 recovery, Drill 2 procedure, when a checkpoint may/may not be deleted
 - **Checkpoint:** follow it cold from a clean shell.
+- **Result:** `runbook.md` written and followed cold in PowerShell (`evidence/stage6/runbook_cold_run.txt`). Added: checkpoint guard (refuses to start when checkpoint and database disagree; 3 cases tested), `sql/rebuild_scoreboard.sql` (tested on a corrupted cell mid-feed), reconciler race fix (`--all` waits for catch-up). Found: folder listing 6.7–8.7 s at 540 files, input for Stage 7.
 - ⚠️ The drills can happen at any moment, so this stage comes **before** the load test.
 
 ### Stage 7 — Load test + "Is Spark justified at this volume?" ADR

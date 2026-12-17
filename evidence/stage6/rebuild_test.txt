@@ -1,0 +1,30 @@
+== 1. damage one cell (+100 views, +GHS 999 value) while the job is running
+damaged 2026-12-16 05:03:00+00 Groceries
+UPDATE 1
+mismatched cells: 1
+== 2. rebuild from raw, mid-feed
+ board  | cells | views | purchases | value_ghs  
+--------+-------+-------+-----------+------------
+ before |   417 | 43738 |      1584 | 3572146.98
+ after  |   417 | 43638 |      1584 | 3571147.98
+(2 rows)
+
+ mismatched_cells_must_be_0 
+----------------------------
+                          0
+(1 row)
+
+COMMIT
+== 3. after the feed finished (job kept writing during and after the rebuild)
+mismatched cells: 0
+reconcile: files 525 events 55705 FAIL ['C1_events_exact', 'C2_quarantine_exact', 'C3_counts_by_day_category_type', 'C4_purchases_per_day']
+
+== 4. Follow-up: the reconcile FAIL above was a checker race, not data loss
+The 1,003 "missing" events were all from batch 125 (file events_800206_...), committed
+at 13:05:55, after the reconciler had taken its database snapshot but before it listed
+the files on disk. Re-run seconds later: ALL PASS, 525 files, 55,705 events.
+Fix in jobs/reconcile.py: with --all it now waits (up to --wait 90 s) until every file on
+disk is in file_manifest before taking its snapshot, and C6 fails (with a note) if any
+file is still unread, instead of passing silently.
+Re-test of the same race (reconcile started the instant a 15-file burst ended):
+waited ~20 s, ALL PASS, 540 files, 58,290 events (reconcile_race_fixed.json).

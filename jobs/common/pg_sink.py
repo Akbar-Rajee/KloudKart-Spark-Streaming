@@ -146,6 +146,15 @@ class PgSink:
         conn.commit()
         return found
 
+    def last_committed_batch(self):
+        """Highest batch id this query has committed to the database, or None."""
+        conn = self._connect()
+        with conn.cursor() as cur:
+            cur.execute("SELECT max(batch_id) FROM batch_log WHERE query_name=%s", (self.query_name,))
+            last = cur.fetchone()[0]
+        conn.commit()
+        return last
+
     def load_catalogue(self):
         conn = self._connect()
         with conn.cursor() as cur:
