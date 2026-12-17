@@ -1,6 +1,11 @@
 # ADR-003: Late data — never dropped, settled after 30 minutes
 
-**Status:** Accepted, 2026-12-17
+| | |
+|---|---|
+| **Status** | Accepted, 2026-12-17 |
+| **Decision** | Late events are **always counted in their own minute**; a minute is **settled 30 minutes after it ends**, and any later change to it is **logged** in `scoreboard_late_arrivals`. |
+| **Evidence** | `docs/reports/data_findings.md` F7 (lateness measured); `evidence/stage4/` (out-of-order and very late delivery: `ooo_*`) |
+| **Measured on** | Spark container 2 CPU / 4 GiB; PostgreSQL 16.16; host i7-10510U 4C/8T, 31 GB, Windows 11 + Docker Desktop (WSL2) |
 
 ## Context
 Measured lateness (`landed_at − event_time`, distinct events, Cohort_1, normal run; flash run in brackets):

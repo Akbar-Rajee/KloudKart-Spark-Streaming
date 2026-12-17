@@ -6,7 +6,7 @@ Usage (inside the Spark container):
 e.g.
   spark-submit /opt/kloudkart/jobs/profile_feed.py /opt/kloudkart/landing/_diag/normal normal
 
-Writes <folder>/../profile_<label>.json with every count used in data_findings.md.
+Writes <folder>/../profile_<label>.json with every count used in docs/reports/data_findings.md.
 Every physical line in every file ends up in exactly one bucket, and the script
 asserts that the buckets add back up to the line total (the reconciliation).
 """
@@ -56,7 +56,7 @@ fstats = (classified.groupBy("source_file")
                F.count("*").alias("lines"),
                F.sum((F.col("line_kind") == "data").cast("int")).alias("data_lines"),
                F.min("landed_at").alias("landed_at")))
-EXTRA_COLUMN_TOKENS = 13   # a data row with 13 fields = the export's extra column (data_findings.md)
+EXTRA_COLUMN_TOKENS = 13   # a data row with 13 fields = the export's extra column (docs/reports/data_findings.md)
 f = fstats.agg(F.count("*").alias("files"),
                F.sum(1 - F.col("has_header")).alias("headerless"),
                F.sum((F.col("expected_tokens") == EXTRA_COLUMN_TOKENS).cast("int")).alias("extra_column"),

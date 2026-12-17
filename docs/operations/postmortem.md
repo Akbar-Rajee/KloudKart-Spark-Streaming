@@ -42,7 +42,7 @@ While new shop files were arriving, the streaming job was killed with `kill -9` 
 | 14:47 | Reconciliation over all 624 files: `RECONCILIATION PASS` | `drill1_05_reconcile.txt` |
 
 ## Detection
-- **The alert fired at 14:40:34, 50 seconds after the first late file landed.** That is the alert's design (two 10-second checks over 30 s; `decisions/ADR-005-freshness-alert.md`), so the system was already behind *before* the kill.
+- **The alert fired at 14:40:34, 50 seconds after the first late file landed.** That is the alert's design (two 10-second checks over 30 s; `docs/decisions/ADR-004-freshness-alert.md`), so the system was already behind *before* the kill.
 - Because the alert was already open, the kill itself raised no new signal: the same alert simply kept climbing. The email's "Streaming job status" line still said `running`, because it repeats the job's own status file, which a killed job cannot update. **The alert could not tell "dead" from "slow"**; `ops status` could (`NOT RUNNING`).
 - On-call acted 1 min 32 s after the alert. That is within the 15-minute response target, but in a real night shift it depends on someone reading the email.
 
@@ -51,7 +51,7 @@ While new shop files were arriving, the streaming job was killed with `kill -9` 
 - **What happened:** PostgreSQL rolled the open transaction back when the connection died, so no raw row, scoreboard change, manifest entry or batch record from it survived. On restart, Spark re-ran batch 129 with **exactly the same file list** (it reads `offsets/129` rather than re-listing the folder). The database had no record of batch 129, so it was written once (284 events). Had the kill landed *after* the commit, the batch ledger would have said "already committed" and the replay would have been skipped (tested in Stage 4, `evidence/stage4/SUMMARY.md`, kill B).
 
 ## Contributing factors
-1. **Folder listing cost grows with every file kept in `landing/`.** Each trigger, the job re-lists the whole folder and checks each file's details. With 624 files that took 10–28 s per trigger. A probe in the container measured 2.2 s just to read the details of 624 files over the Windows-mounted folder, 3.6 ms per file (`drill1_08_listing_probe.txt`). So after an idle hour the first new files waited ~50 s **before** the kill. The load test had already shown the trend (`load_test_report.md`); this incident shows it at *today's* volume once a day's files pile up.
+1. **Folder listing cost grows with every file kept in `landing/`.** Each trigger, the job re-lists the whole folder and checks each file's details. With 624 files that took 10–28 s per trigger. A probe in the container measured 2.2 s just to read the details of 624 files over the Windows-mounted folder, 3.6 ms per file (`drill1_08_listing_probe.txt`). So after an idle hour the first new files waited ~50 s **before** the kill. The load test had already shown the trend (`docs/reports/load_test_report.md`); this incident shows it at *today's* volume once a day's files pile up.
 2. **Start-up takes 86 s**, not the ~30 s the runbook said: the JVM starts, a 31 s warm-up runs, and then a full folder listing. Every restart costs about a minute and a half of freshness.
 3. **The status file outlives the job.** `ops status` printed the dead job's last status (`"state": "running"`) under the `NOT RUNNING` line, and the alert email quoted it too. An on-call engineer reading quickly could be misled.
 4. **The alert has one signal (lag) for several causes**: idle-then-slow, dead and hung all look the same in the email.
@@ -68,7 +68,7 @@ While new shop files were arriving, the streaming job was killed with `kill -9` 
 |---|---|---|---|---|
 | 1 | `ops status` labels a dead job's last status as `STALE` with its age | Pipeline owner | 2026-12-17 | **Done** (`jobs/ops.sh`) |
 | 2 | Alert email shows the active job's heartbeat age and says "PROBABLY NOT RUNNING OR HUNG" when it is older than 30 s; follows the active version after a cutover | Pipeline owner | 2026-12-17 | **Done** (`jobs/freshness_monitor.py`) |
-| 3 | Runbook: start-up takes ~90 s; read `process:` first, not the status line | Pipeline owner | 2026-12-17 | **Done** (`runbook.md` §2, §5) |
-| 4 | Stop the listing cost growing with the day: move ingestion to the lightweight design (ADR-006), or archive processed files, **before the first full trading day** (~28,800 files/day at today's rate) | Pipeline owner, with Nana's approval of the change window | before go-live | Open, decision in `decisions/ADR-006-is-spark-justified.md` |
+| 3 | Runbook: start-up takes ~90 s; read `process:` first, not the status line | Pipeline owner | 2026-12-17 | **Done** (`docs/operations/runbook.md` §2, §5) |
+| 4 | Stop the listing cost growing with the day: move ingestion to the lightweight design (ADR-005), or archive processed files, **before the first full trading day** (~28,800 files/day at today's rate) | Pipeline owner, with Nana's approval of the change window | before go-live | Open, decision in `docs/decisions/ADR-005-is-spark-justified.md` |
 | 5 | Page the on-call phone, not only email, when the alert is still firing after 15 minutes | On-call lead | next on-call review | Open |
 | 6 | Cut the 31 s warm-up, or run it while the previous copy is still draining (blue/green start) | Pipeline owner | after action 4 | Open |

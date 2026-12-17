@@ -12,7 +12,7 @@ Before any technology, restate the problem in Nana's terms. Every decision we ma
 
 | # | Nana's need | What it means for us technically | Rubric line |
 |---|---|---|---|
-| N1 | Live numbers **< 30 s old** | Measure *file landed → row committed in PostgreSQL*, on a real run | Apply (ingestion), latency_report.md |
+| N1 | Live numbers **< 30 s old** | Measure *file landed → row committed in PostgreSQL*, on a real run | Apply (ingestion), docs/reports/latency_report.md |
 | N2 | **Never count twice**; daily purchases = Finance | Idempotent writes for raw events **and** scoreboard, proven with re-upload tests | Apply/Create (processing) |
 | N3 | Survives a hiccuping feed (out of order, re-sent) | Dedup on a business key, late-data policy, quarantine instead of crash | Apply/Create |
 | N4 | **Proof**, not promises | Evidence folder: logs, SQL output, counts that reconcile | Every line |
@@ -72,28 +72,8 @@ All three happen in **one transaction**: either everything for a batch commits, 
 
 ---
 
-## 2. Target repository layout
-
-```
-KloudKart-Spark-Streaming/
-├── docker-compose.yml, spark/Dockerfile, event_generator.py, .env.example   (moved up from "resources Module 5B/", content unchanged)
-├── .env                      ← local only, git-ignored, never printed
-├── .gitignore
-├── jobs/                     ← Spark jobs (mounted into the container)
-│   ├── stream_events.py      ← the streaming job
-│   ├── common/               ← parsing + DB write helpers
-│   └── profile_feed.py       ← batch profiler for the diagnosis
-├── sql/                      ← DDL for every table + verification queries
-├── tools/                    ← reconcile.py, freshness_alert.py, load_test.py, simple_poller.py
-├── decisions/                ← ADRs
-├── evidence/                 ← logs, query output, screenshots (proof)
-├── data_findings.md
-├── latency_report.md
-├── runbook.md
-├── postmortem.md
-├── memo_to_nana.md
-└── LAB_PLAN.md               ← this file
-```
+## 2. Repository layout
+Planned at the start, settled in Stage 10: see **Repository layout** in the root `README.md` (one source of truth, so the two cannot drift). Documents live under `docs/` (decisions, reports, operations, client); code under `jobs/`, `sql/`, `tools/`; proof under `evidence/`.
 
 ---
 
@@ -108,14 +88,14 @@ KloudKart-Spark-Streaming/
 - **Checkpoint:** a Spark one-liner inside the container reads a row from PostgreSQL. `git status` doesn't show `.env`.
 - **Cohort:** `Cohort_1`
 
-### Stage 1 — Data diagnosis → `data_findings.md`  *(rubric: Analyze)*
+### Stage 1 — Data diagnosis → `docs/reports/data_findings.md`  *(rubric: Analyze)*
 - [x] Run the generator for its normal 20 minutes (and once with `--flash-sale`) under your cohort
 - [x] Batch profiler (Spark, explicit all-string schema, raw lines kept) that counts every defect class
 - [x] Measure the normal feed rate in events/second (needed for the load test)
 - [x] Reconcile: `lines in files = header lines + accepted + quarantined (+ duplicates)`, per class
 - [x] Rank by danger to revenue; list the decoys (looks wrong, is fine)
 - **Checkpoint:** one table where every row of the feed is accounted for, top to bottom.
-- **Result:** normal 26.7 ev/s, flash 58.4 ev/s; 31,999 → 31,330 distinct events, all reconciled; 15 findings + 10 decoys in `data_findings.md`. Catalogue seeded (`sql/002_seed_catalogue.sql`).
+- **Result:** normal 26.7 ev/s, flash 58.4 ev/s; 31,999 → 31,330 distinct events, all reconciled; 15 findings + 10 decoys in `docs/reports/data_findings.md`. Catalogue seeded (`sql/002_seed_catalogue.sql`).
 
 ### Stage 2 — Database design → `sql/`
 - [x] `shopper_events` (raw, PK `event_id`), `quarantine_events` (raw line + reason), `event_id_conflicts`
@@ -141,9 +121,9 @@ KloudKart-Spark-Streaming/
 - [x] **Re-upload test**: `--replay` → raw count and scoreboard **unchanged**
 - [x] **Kill test** (rehearsal for Drill 1): `kill -9` mid-batch, restart, reconcile
 - [x] Out-of-order / late file test
-- [x] Measure landed→queryable per batch (p50/p95/max) → `latency_report.md`
+- [x] Measure landed→queryable per batch (p50/p95/max) → `docs/reports/latency_report.md`
 - **Checkpoint:** before/after counts saved in `evidence/`, all equal.
-- **Result:** re-upload, out-of-order/late, and three kill tests (before commit, after commit, kill -9) all reconcile 7/7; summary in `evidence/stage4/SUMMARY.md`; `latency_report.md` written; warm-up cut first-batch time 9.8 s → 2.9 s.
+- **Result:** re-upload, out-of-order/late, and three kill tests (before commit, after commit, kill -9) all reconcile 7/7; summary in `evidence/stage4/SUMMARY.md`; `docs/reports/latency_report.md` written; warm-up cut first-batch time 9.8 s → 2.9 s.
 
 ### Stage 5 — Freshness alert  *(rubric: Operations)*
 - [x] `jobs/freshness_monitor.py` (own container): checks every N s whether landed→queryable > 30 s (or nothing committed while files are waiting)
@@ -151,36 +131,38 @@ KloudKart-Spark-Streaming/
 - [x] Demo: pause the job → alert fires → resume → alert clears (screenshots of the inbox)
 - [x] Defend threshold, check interval, repeat behaviour, who responds and their first step
 - **Checkpoint:** two emails in Mailpit (FIRING, RESOLVED) from a real run.
-- **Result:** FIRING 47 s after stop, RESOLVED 93 s after restart; flash pace max lag 19.8 s with 0 alerts; reminder cadence and no re-send after a monitor restart proven; reconcile 7/7 over 505 files. ADR-005; evidence in `evidence/stage5/`.
+- **Result:** FIRING 47 s after stop, RESOLVED 93 s after restart; flash pace max lag 19.8 s with 0 alerts; reminder cadence and no re-send after a monitor restart proven; reconcile 7/7 over 505 files. ADR-004; evidence in `evidence/stage5/`.
 
-### Stage 6 — Runbook (before the drills!)  → `runbook.md`
+### Stage 6 — Runbook (before the drills!)  → `docs/operations/runbook.md`
 - [x] Start/stop/check, healthy vs stuck, alert response, Drill 1 recovery, Drill 2 procedure, when a checkpoint may/may not be deleted
 - **Checkpoint:** follow it cold from a clean shell.
-- **Result:** `runbook.md` written and followed cold in PowerShell (`evidence/stage6/runbook_cold_run.txt`). Added: checkpoint guard (refuses to start when checkpoint and database disagree; 3 cases tested), `sql/rebuild_scoreboard.sql` (tested on a corrupted cell mid-feed), reconciler race fix (`--all` waits for catch-up). Found: folder listing 6.7–8.7 s at 540 files, input for Stage 7.
+- **Result:** `docs/operations/runbook.md` written and followed cold in PowerShell (`evidence/stage6/runbook_cold_run.txt`). Added: checkpoint guard (refuses to start when checkpoint and database disagree; 3 cases tested), `sql/rebuild_scoreboard.sql` (tested on a corrupted cell mid-feed), reconciler race fix (`--all` waits for catch-up). Found: folder listing 6.7–8.7 s at 540 files, input for Stage 7.
 - ⚠️ The drills can happen at any moment, so this stage comes **before** the load test.
 
 ### Stage 7 — Load test + "Is Spark justified at this volume?" ADR
 - [x] `tools/load_test.sh`: repeatable steps (today's rate → ×3 → ×3 + flash sale → beyond) recording asked-for rate, achieved rate, landed→queryable per step, CPU/mem
 - [x] Build and run the **simpler design** (a plain Python poller writing the same tables) to give it a fair hearing
 - [x] Find the breaking point or name the generator's ceiling
-- [x] ADR-006 with the verdict and the volume at which the answer flips
+- [x] ADR-005 with the verdict and the volume at which the answer flips
 - **Checkpoint:** results table + ADR whose verdict follows from the numbers.
-- **Result:** `load_test_report.md` (14 steps), `decisions/ADR-006-is-spark-justified.md`: Spark holds 30 s to ×3, fails a ×3 flash sale (p95 29.7 s, 9 files late) and beyond (p95 300 s at ×40); bottleneck is file-source listing (to 112 s), not CPU; `cleanSource=archive` halves ×10, no help at ×40. Poller (same writer, identical rows at every step) p95 ≤ 10.4 s to ×40 at ~11% of one CPU, 32 MiB. Verdict: Spark not justified at this volume. Also: Spark `wholetext` bug found and fixed (58,278 rows repaired, reconciler lineage check added); `ARCHITECTURE.md` added.
+- **Result:** `docs/reports/load_test_report.md` (14 steps), `docs/decisions/ADR-005-is-spark-justified.md`: Spark holds 30 s to ×3, fails a ×3 flash sale (p95 29.7 s, 9 files late) and beyond (p95 300 s at ×40); bottleneck is file-source listing (to 112 s), not CPU; `cleanSource=archive` halves ×10, no help at ×40. Poller (same writer, identical rows at every step) p95 ≤ 10.4 s to ×40 at ~11% of one CPU, 32 MiB. Verdict: Spark not justified at this volume. Also: Spark `wholetext` bug found and fixed (58,278 rows repaired, reconciler lineage check added); `docs/ARCHITECTURE.md` added.
 
-### Stage 8 — Incident drills (instructor-timed) → `postmortem.md`
+### Stage 8 — Incident drills (instructor-timed) → `docs/operations/postmortem.md`
 - [x] Drill 1: recover via runbook, reconcile, explain what was in flight
 - [x] Drill 2: ship the scoreboard change deliberately (new checkpoint, rebuild history from the raw table, prove switch-over)
 - [x] Blameless post-mortem: timeline from logs, detection time, impact, contributing factors, owned actions
-- **Result:** `evidence/stage8/SUMMARY.md`, `postmortem.md`. Drill 1: killed 6 ms into batch 129's transaction, rolled back whole, replayed once; reconcile PASS (624 files, 64,729 events). Drill 2: unique shoppers/buyers shipped as v2 (new checkpoint, history rebuilt from raw, one-active-version guard refused a mistaken v1 start); switch-over unexplained events 0; reconcile PASS (706 files). Six gaps fixed (stale status, dead-vs-slow alert, re-read latency, active-version guard, view rollback, runbook timings). Attempt 1 of Drill 2 failed on CRLF line endings: recorded, not hidden.
+- **Result:** `evidence/stage8/SUMMARY.md`, `docs/operations/postmortem.md`. Drill 1: killed 6 ms into batch 129's transaction, rolled back whole, replayed once; reconcile PASS (624 files, 64,729 events). Drill 2: unique shoppers/buyers shipped as v2 (new checkpoint, history rebuilt from raw, one-active-version guard refused a mistaken v1 start); switch-over unexplained events 0; reconcile PASS (706 files). Six gaps fixed (stale status, dead-vs-slow alert, re-read latency, active-version guard, view rollback, runbook timings). Attempt 1 of Drill 2 failed on CRLF line endings: recorded, not hidden.
 
 ### Stage 9 — Improvement + memo
-- [x] One improvement: **checkout-drop warning per category** to the promotion owner (ADR-007, `jobs/checkout_watch.py`, `sql/006_checkout_watch.sql`, service `checkout-watch`)
-- [x] `memo_to_nana.md`: one page, no tool names, yes/no on re-upload risk, right-sizing answer, what we couldn't verify
+- [x] One improvement: **checkout-drop warning per category** to the promotion owner (`docs/reports/improvement_checkout_watch.md`, `jobs/checkout_watch.py`, `sql/006_checkout_watch.sql`, service `checkout-watch`)
+- [x] `docs/client/memo_to_nana.md`: one page, no tool names, yes/no on re-upload risk, right-sizing answer, what we couldn't verify
 - **Result:** backtest at every minute of the real feed: 0 alerts (z alone would have fired 5 times; the size test held them). End to end on a recreated sale (23% → 9%): FIRING after 2 checks, RESOLVED after 3, both emails delivered. ~1.1 ms a check, 21 MiB. Found: the simulator re-sends identical events under the same cohort (3,008 rejected, 0 inserted).
 
 ### Stage 10 — Stretch: queue swap
-- [ ] Redpanda topic, `--sink kafka`, same job with a different source, `--replay` onto the topic proven safe
-- [ ] ADR-008: offsets, consumer groups, partitions, retention, dated recommendation
+- [x] Redpanda topic, `--sink kafka`, same job with a different source (`SOURCE=kafka`, new `jobs/common/kafka_source.py`), `--replay` onto the topic proven safe
+- [x] ADR-006: offsets, consumer groups, partitions, retention, dated recommendation
+- **Result:** `evidence/stage10/SUMMARY.md`. Same rows as the folder (7,771 of 7,771); replay 0 inserted; kill and lost-checkpoint recoveries reconcile 8/8; p95 6.9 s today, 7.9 s at ×10, 7.6 s at ×40 (folder + Spark: 108 s and 300 s). Not adopted before the fashion sale; re-decide 2027-03-01.
+- Also: ADRs cut to the six major decisions (malformed rows → `docs/reports/data_findings.md` §3, checkout watch → `docs/reports/improvement_checkout_watch.md`); documents moved under `docs/` with an index of decisions.
 
 ### Final — Rubric walk-through
 - [ ] Every rubric row checked against an artefact in the repo; no secrets in git history.

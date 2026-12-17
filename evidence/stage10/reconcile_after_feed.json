@@ -1,0 +1,78 @@
+{
+  "checked_at": "2026-12-17T16:10:44.539686+00:00",
+  "source": "topic dump /opt/kloudkart/logs/topic_dump.jsonl",
+  "mode": "all files on disk",
+  "unread_files_excluded": 0,
+  "files_on_disk": 99,
+  "data_lines_on_disk": 7936,
+  "expected_events": 7771,
+  "expected_quarantine": 75,
+  "checks": {
+    "C1_events_exact": {
+      "pass": true,
+      "expected": 7771,
+      "in_db": 7771,
+      "missing": 0,
+      "unexpected": 0,
+      "missing_sample": [],
+      "wrong_source_line": 0,
+      "wrong_source_line_sample": []
+    },
+    "C2_quarantine_exact": {
+      "pass": true,
+      "expected": 75,
+      "in_db": 75,
+      "by_reason": {
+        "invalid_quantity": 32,
+        "truncated_row": 17,
+        "invalid_event_time": 26
+      }
+    },
+    "C3_counts_by_day_category_type": {
+      "pass": true,
+      "cells": 17,
+      "differences": {}
+    },
+    "C4_purchases_per_day": {
+      "pass": true,
+      "per_day": {
+        "2026-12-17": {
+          "purchases": 222,
+          "value_ghs": "473873.32"
+        }
+      },
+      "differences": {}
+    },
+    "C5_scoreboard_equals_raw": {
+      "pass": true,
+      "scoreboard": "v2",
+      "mismatched_cells": 0,
+      "scoreboard_events": 7771,
+      "raw_events": 7771,
+      "scoreboard_purchases": 222
+    },
+    "C6_files_read_whole": {
+      "pass": true,
+      "note": null,
+      "files_in_manifest": 99,
+      "partially_read": {},
+      "not_yet_read": 0,
+      "not_yet_read_sample": []
+    },
+    "C6b_every_message_read_once": {
+      "pass": true,
+      "messages_on_topic": 7936,
+      "lines_in_committed_batches": 7936,
+      "query": "shopper_events_kafka"
+    },
+    "C7_batch_log_adds_up": {
+      "pass": true,
+      "batches": 62,
+      "sum_inserted": 7771,
+      "rows_in_table": 7771,
+      "sum_valid": 7860,
+      "sum_duplicates": 89
+    }
+  },
+  "all_pass": true
+}

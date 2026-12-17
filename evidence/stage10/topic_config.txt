@@ -1,0 +1,2 @@
+retention.ms                          604800000      DYNAMIC_TOPIC_CONFIG
+segment.ms                            86400000       DYNAMIC_TOPIC_CONFIG

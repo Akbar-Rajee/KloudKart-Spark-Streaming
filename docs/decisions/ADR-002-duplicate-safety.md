@@ -1,9 +1,14 @@
 # ADR-002: Keeping raw events AND scoreboard counts duplicate-safe
 
-**Status:** Accepted, 2026-12-17 (proof: `evidence/stage4/`)
+| | |
+|---|---|
+| **Status** | Accepted, 2026-12-17 |
+| **Decision** | Three guards inside that one transaction: a **batch ledger**, **`event_id` as primary key** (`ON CONFLICT DO NOTHING`), and a **scoreboard updated only from rows actually inserted**. |
+| **Evidence** | `evidence/stage4/SUMMARY.md` (re-upload, three kill tests, reconcile 7/7); `evidence/stage8/`, `evidence/stage10/` (drills, queue replay) |
+| **Measured on** | Spark container 2 CPU / 4 GiB; PostgreSQL 16.16; host i7-10510U 4C/8T, 31 GB, Windows 11 + Docker Desktop (WSL2) |
 
 ## Context
-Nana's top fear is counting twice: a day's purchases must match Finance exactly. Duplicates reach us in four distinct ways (data_findings.md):
+Nana's top fear is counting twice: a day's purchases must match Finance exactly. Duplicates reach us in four distinct ways (docs/reports/data_findings.md):
 
 | Source of duplicates | What Spark sees | Size |
 |---|---|---|
@@ -25,7 +30,7 @@ Quarantined lines are deduplicated by the SHA-256 of the raw line, so a re-uploa
 
 **Proof, not claim:** `v_scoreboard_mismatch` compares the scoreboard with a `GROUP BY` over the raw table (zero rows = consistent), and `jobs/reconcile.py` independently re-reads the files and compares counts and values with the database.
 
-## Why each guard is needed (they are not interchangeable)
+### Why each guard is needed (they are not interchangeable)
 - Without **1**: on a replay, guard 2 still stops duplicate events, but the batch's `batch_log`, manifest and metrics would be written twice and latency evidence corrupted. With guard 1 the replay costs one indexed lookup.
 - Without **2**: a re-upload arrives in a new batch, so guard 1 cannot see it. Raw events +50%.
 - Without **3** (scoreboard counts every incoming row): raw events stay correct, but **the scoreboard inflates by the re-upload**, exactly the failure Nana would see on a promotion afternoon.

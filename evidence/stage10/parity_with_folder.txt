@@ -1,0 +1,10 @@
+# Same events through the folder pipeline (live database) and the queue pipeline (kloudkart_kafka)
+# The simulator replays the same events for the same cohort; event_time is stamped at send time, so it
+# and the lineage columns (source_file, line_no, landed_at) are left out; every other stored column is compared:
+# event_type, category, category_source, category_label_mismatch, session_id, customer_id, product_id,
+# quantity, unit_price_ghs, price_status, device, city, event_type_raw, category_raw
+events loaded from the queue:            7771
+  also loaded from the folder:           7771
+  only on the queue:                     0
+identical in every compared column:      7771
+different:                               0

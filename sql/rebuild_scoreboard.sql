@@ -3,7 +3,7 @@
 -- The raw table (shopper_events) is the source of truth; the scoreboard is a
 -- summary of it. Use this when the scoreboard is wrong (v_scoreboard_mismatch
 -- returns rows), after a rollback between query versions, or to fill a new
--- scoreboard (Drill 2). See runbook.md.
+-- scoreboard (Drill 2). See docs/operations/runbook.md.
 --
 -- Safe while the streaming job runs: the lock makes the job's next scoreboard
 -- update wait (a few seconds); rows it inserted but had not committed yet are

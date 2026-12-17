@@ -1,0 +1,21 @@
+# Load step x40 (--rate 1081 events/s, 2 min) onto the topic, job shopper_events_kafka_b (Spark 2 CPU / 4 GiB; broker 1 CPU / 1.5 GiB;
+# host i7-10510U 4C/8T, 31 GB, Windows 11 + Docker Desktop WSL2). Started 2026-12-17T16:21:17Z
+1613 file(s), 129750 row(s) written.
+Row counts are per file as written. What reaches your tables is your problem to account for.
+ended 2026-12-17T16:23:19Z
+achieved rate: 129,750 rows in 122 s = 1064 events/s
+ producer_batches | p50_s | p95_s | max_s | over_30s 
+------------------+-------+-------+-------+----------
+             1613 |   5.2 |   7.6 |  9.11 |        0
+(1 row)
+
+ batches | messages | inserted | duplicates | last_commit 
+---------+----------+----------+------------+-------------
+      25 |   129750 |    95288 |      33126 | 16:23:23
+(1 row)
+
+## container CPU / memory, sampled every 10 s during the step:
+  kloudkart-spark-streaming-spark-1        cpu avg    58%  max   157%   mem last 1.304GiB
+  kloudkart-spark-streaming-redpanda-1     cpu avg     7%  max    35%   mem last 227.4MiB
+  kloudkart_analytics                      cpu avg    13%  max    69%   mem last 164.4MiB
+## same step, folder source (docs/reports/load_test_report.md): Spark p95 300 s, 1,182 of 1,200 files over 30 s; plain-Python poller p95 10.4 s

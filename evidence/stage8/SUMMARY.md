@@ -2,7 +2,7 @@
 
 Run 2026-12-17 on the live pipeline with a live feed. Machine: streaming container 2 CPU / 4 GiB; PostgreSQL 16; host i7-10510U, 31 GB, Windows 11 + Docker Desktop.
 
-## Drill 1: the job dies mid-batch (postmortem: `postmortem.md`)
+## Drill 1: the job dies mid-batch (postmortem: `docs/operations/postmortem.md`)
 | Step | Result | File |
 |---|---|---|
 | State before | job running (v1), 59,163 events, 544 files, scoreboard mismatches 0 | `drill1_00_initial_state.txt`, `drill1_01_snapshot_before.txt` |
@@ -37,4 +37,4 @@ Run 2026-12-17 on the live pipeline with a live feed. Machine: streaming contain
 | A new version re-reading old files would look like hours of delay | latency measured on files new to the database only | `jobs/common/pg_sink.py` |
 | After a cutover, a plain `ops start` would start the old version | `active_version` table + guard in the job; `ops` and `reconcile` follow the active version by default | `sql/004_scoreboard_v2.sql`, `jobs/stream_events.py`, `jobs/ops.sh`, `jobs/reconcile.py` |
 | A view can't lose columns, so re-running `003_views.sql` couldn't roll back | drop-and-create in one transaction | `sql/003_views.sql` |
-| Runbook said start-up takes ~30 s; it takes ~90 s | runbook §2, §5, §6 rewritten from the drills | `runbook.md` |
+| Runbook said start-up takes ~30 s; it takes ~90 s | runbook §2, §5, §6 rewritten from the drills | `docs/operations/runbook.md` |

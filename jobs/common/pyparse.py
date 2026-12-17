@@ -2,7 +2,7 @@
 pyparse.py - the feed-parsing rules of common/parsing.py, in plain Python.
 
 Used by the plain-Python poller (jobs/poller.py), the "simpler design" given a
-fair hearing in the load test (ADR-006). Rule for rule the same as the Spark
+fair hearing in the load test (ADR-005). Rule for rule the same as the Spark
 version, so both designs must load identical rows from identical files; the load
 test checks that they do (jobs/compare_designs.py).
 

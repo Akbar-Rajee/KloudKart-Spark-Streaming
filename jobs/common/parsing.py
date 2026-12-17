@@ -74,10 +74,15 @@ def explode_lines(files: DataFrame) -> DataFrame:
             .filter(F.col("raw_line") != ""))
 
 
-def classify_lines(lines: DataFrame) -> DataFrame:
+def classify_lines(lines: DataFrame, min_expected_tokens: int | None = None) -> DataFrame:
     """Adds line_kind (header | data), token counts and the file-level facts
     needed to recognise a truncated row. Needs whole files in the same DataFrame
-    (true for a batch read and for each streaming micro-batch)."""
+    (true for a batch read and for each streaming micro-batch from a folder).
+
+    min_expected_tokens: a floor for the expected width, for sources that carry
+    no header and may split one producer batch across micro-batches (the queue,
+    ADR-006). Without it, a split part holding only a truncated row would set the
+    width it is judged against, and pass."""
     is_header = F.col("raw_line").startswith(HEADER_PREFIX)
     # count CSV fields: blank out quoted sections first so "Accra, Greater Accra"
     # and "1,240.00" are not split on their inner comma
@@ -90,7 +95,10 @@ def classify_lines(lines: DataFrame) -> DataFrame:
             .withColumn("file_has_header", F.max(is_header.cast("int")).over(by_file) == 1)
             .withColumn("expected_tokens",
                         F.coalesce(F.max(F.when(is_header, F.col("n_tokens"))).over(by_file),
-                                   F.max("n_tokens").over(by_file))))
+                                   F.max("n_tokens").over(by_file)))
+            .withColumn("expected_tokens",
+                        F.col("expected_tokens") if min_expected_tokens is None
+                        else F.greatest("expected_tokens", F.lit(min_expected_tokens))))
 
 
 def parse_events(classified: DataFrame) -> DataFrame:

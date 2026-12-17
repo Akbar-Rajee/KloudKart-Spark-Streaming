@@ -8,7 +8,7 @@ not check out; it was seen the next morning, too late to change the offer.
 Every CHECK_EVERY_S it asks the database (sql/006_checkout_watch.sql) for each
 category's cart-to-purchase rate over the last 15 whole minutes against the same
 category's rate over the two hours before. The SQL decides the verdict; this
-script only adds the alert behaviour, the same as the freshness alert (ADR-005):
+script only adds the alert behaviour, the same as the freshness alert (ADR-004):
   FIRING    after BREACH_CHECKS consecutive "CHECKOUT DROP" checks
   REMINDER  every REMIND_MINUTES while it lasts
   RESOLVED  after CLEAR_CHECKS consecutive "normal" checks

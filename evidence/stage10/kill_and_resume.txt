@@ -1,0 +1,42 @@
+# Kill -9 mid-feed on the queue, restart by the runbook, resume from the checkpoint (2026-12-17)
+## where the job's position lives: the checkpoint's latest offsets file (Spark), per partition
+offsets/66:
+{"shopper-events":{"0":3959,"1":3845,"2":3944}}
+## the broker's consumer groups (Spark commits nothing there):
+BROKER  GROUP
+## 16:13:58 topic end offsets before kill:
+  p0: 4290
+  p1: 4192
+  p2: 4420
+## 16:13:59 ops kill (SIGKILL, mid-feed):
+2026-12-17T16:14:01Z ops.sh kill -9 pid 40630
+killed
+  last committed batch in the database: 74
+  checkpoint: last offsets/ 75, last commits/ 74
+## 16:14:23 ops start (runbook section 2):
+started: shopper_events_kafka (pid 45820); log: logs/shopper_events_kafka.log
+{"event": "active_version_guard", "this_job": ["shopper_events_kafka", "v2"], "active_in_database": ["shopper_events_kafka", "v2"], "result": "ok"}
+{"event": "checkpoint_guard", "checkpoint_last_batch": 74, "database_last_batch": 74, "result": "ok"}
+## 16:15:21 feed finished: 40 file(s), 3348 row(s) written.
+## batches around the kill (resume point = the first offsets after the last commit):
+ batch_id | started_at | committed_at | data_lines | inserted | duplicates 
+----------+------------+--------------+------------+----------+------------
+       80 | 16:15:20   | 16:15:23     |         98 |        0 |         98
+       79 | 16:15:15   | 16:15:18     |        177 |        0 |        174
+       78 | 16:15:11   | 16:15:13     |         78 |        0 |         78
+       77 | 16:15:08   | 16:15:10     |        111 |        0 |        110
+       76 | 16:15:03   | 16:15:08     |       1730 |        0 |       1711
+       75 | 16:14:57   | 16:15:03     |        166 |        0 |        166
+       74 | 16:13:55   | 16:13:57     |        113 |        0 |        110
+       73 | 16:13:50   | 16:13:52     |        152 |        0 |        151
+(8 rows)
+
+## offset ranges per batch from the checkpoint (each file: end offsets per partition; a batch reads from the previous file's offsets to its own):
+  offsets/73: {"shopper-events":{"0":4212,"1":4109,"2":4302}}
+  offsets/74: {"shopper-events":{"0":4247,"1":4138,"2":4351}}
+  offsets/75: {"shopper-events":{"0":4290,"1":4192,"2":4420}}
+  offsets/76: {"shopper-events":{"0":4863,"1":4749,"2":5020}}
+  batch 75's range was written before the kill and re-used unchanged after the restart: it read the same 166 messages once (the database had not committed it)
+## broker consumer groups after the restart: 0 groups
+15096 messages from 3 partitions -> logs\topic_dump.jsonl  (end offsets [5035, 4894, 5167])
+## reconcile after kill + resume: PASS - C1, C2, C3, C4, C5, C6, C6b, C7 | messages on topic 15096 = lines in committed batches 15096

@@ -1,0 +1,22 @@
+# Queue run: generator --sink kafka, Cohort_1, 5 min at the normal rate, 16:05:08-16:10:09 UTC
+# Spark container 2 CPU / 4 GiB; broker container 1 CPU / 1.5 GiB; host i7-10510U 4C/8T, 31 GB, Windows 11 + Docker Desktop (WSL2)
+Row counts are per file as written. What reaches your tables is your problem to account for.
+
+## Landed (message timestamp) to queryable (batch committed), per producer batch:
+ source_file           | text                     |           |          | 
+ landed_at             | timestamp with time zone |           |          | 
+ committed_at          | timestamp with time zone |           |          | 
+ data_lines            | integer                  |           |          | 
+ query_name            | text                     |           |          | 
+ batch_id              | bigint                   |           |          | 
+ landed_to_queryable_s | numeric                  |           |          | 
+ batches_of_producer | p50_s | p95_s | max_s | over_30s 
+---------------------+-------+-------+-------+----------
+                  99 |   4.9 |   6.9 |  7.90 |        0
+(1 row)
+
+## Spark trigger timings from the job log (ms), all batches of this run:
+  latestOffset      batches 58  median       6  p95      18  max      24
+  addBatch          batches 58  median    2065  p95    2753  max    3607
+  triggerExecution  batches 58  median    2428  p95    3103  max    3947
+  (folder source at ~650 files, same container: latestOffset 10,000-28,000 ms; evidence/stage8/drill1_08_listing_probe.txt, docs/reports/load_test_report.md)

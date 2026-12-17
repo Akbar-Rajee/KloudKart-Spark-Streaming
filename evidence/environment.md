@@ -32,7 +32,7 @@ Runtime inside Spark: OpenJDK 17.0.19, Python 3.10.12, timezone Etc/UTC.
 ## Notes affecting measurements
 - `landing/` and `checkpoints/` are Windows bind mounts into a WSL2 VM. Listing them
   is slower than a native Linux filesystem; this is measured, not assumed, in
-  `latency_report.md`.
+  `docs/reports/latency_report.md`.
 - PostgreSQL is not CPU-pinned by the provided compose file. We keep it as shipped
   and state it, rather than changing the provided environment.
 - Git Bash users: prefix `docker compose exec ...` with `MSYS_NO_PATHCONV=1`, or use

@@ -64,9 +64,9 @@ case "${1:-status}" in
         echo "REFUSED by the ${GUARD//_/ }:"
         echo "$REF" | sed 's/.*"reason": "\([^"]*\)".*/  \1/'
         if [ "$GUARD" = active_version_guard ]; then
-          echo "  -> runbook.md, section 6 (Drill 2): start the active version, or switch it deliberately"
+          echo "  -> docs/operations/runbook.md, section 6 (Drill 2): start the active version, or switch it deliberately"
         else
-          echo "  -> runbook.md, section 'Checkpoint: deleted, lost or out of step'"
+          echo "  -> docs/operations/runbook.md, section 'Checkpoint: deleted, lost or out of step'"
         fi
         exit 3
       fi

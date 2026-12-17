@@ -1,7 +1,7 @@
 """
 poller.py - the SIMPLER design: a plain-Python folder poller, no Spark.
 
-Built to give the "is Spark justified at this volume?" question (ADR-006) a fair,
+Built to give the "is Spark justified at this volume?" question (ADR-005) a fair,
 measured answer. Same input folder, same parsing rules (common/pyparse.py), same
 database writer and duplicate guards (common/pg_sink.py), same 5 s trigger.
 

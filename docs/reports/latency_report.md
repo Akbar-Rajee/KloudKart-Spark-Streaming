@@ -4,13 +4,13 @@
 **Answer: yes, in steady operation, with wide margin** (p95 7.5 s, worst 14.8 s, 0 of 100 files over 30 s). It is **not** met while the job is down or restarting (a crash costs 40–70 s of freshness), which is what the freshness alert is for.
 
 ## Machine (every number below)
-Spark 4.1.3 container pinned to **2 CPUs / 4 GiB** (driver 2 GiB), local mode, `defaultParallelism=2`; PostgreSQL 16 unpinned on the same host. Host: Intel i7-10510U (4 cores / 8 threads), 31 GB RAM, Windows 11 + Docker Desktop (WSL2). `landing/` and `checkpoints/` are Windows bind mounts. Details: [evidence/environment.md](evidence/environment.md).
+Spark 4.1.3 container pinned to **2 CPUs / 4 GiB** (driver 2 GiB), local mode, `defaultParallelism=2`; PostgreSQL 16 unpinned on the same host. Host: Intel i7-10510U (4 cores / 8 threads), 31 GB RAM, Windows 11 + Docker Desktop (WSL2). `landing/` and `checkpoints/` are Windows bind mounts. Details: [evidence/environment.md](../../evidence/environment.md).
 
 ## How it is measured
 - **Landed** = the file's modification time (`_metadata.file_modification_time`), i.e. when the producer finished writing it.
 - **Queryable** = `batch_log.committed_at`, `clock_timestamp()` taken just before `COMMIT` in the transaction that made the file's rows visible.
 - Per file: `v_file_latency.landed_to_queryable_s`. Per batch: `v_batch_latency.worst_file_latency_s` (oldest file in the batch).
-- **Clock skew** between the Windows host (mtime) and the containers (commit time) was measured at **< 1 s** (three probes, [evidence/stage3/clock_skew.md](evidence/stage3/clock_skew.md)).
+- **Clock skew** between the Windows host (mtime) and the containers (commit time) was measured at **< 1 s** (three probes, [evidence/stage3/clock_skew.md](../../evidence/stage3/clock_skew.md)).
 - Job settings: trigger 5 s, `maxFilesPerTrigger` 500. Feed: `event_generator.py --cohort Cohort_1` (one file every 3 s, 26.7 events/s).
 
 ## Results (real runs, 2026-12-17)
@@ -24,7 +24,7 @@ Spark 4.1.3 container pinned to **2 CPUs / 4 GiB** (driver 2 GiB), local mode, `
 | e) Files that landed during a `kill -9` outage | 25 | 53.5 s | 66.9 s | 68.7 s | 25 |
 
 ¹ The first batch after a cold start (JVM warm-up), before the warm-up fix below.
-Sources: [evidence/stage3/latency_run1.txt](evidence/stage3/latency_run1.txt), [evidence/stage4/latency_by_period.txt](evidence/stage4/latency_by_period.txt).
+Sources: [evidence/stage3/latency_run1.txt](../../evidence/stage3/latency_run1.txt), [evidence/stage4/latency_by_period.txt](../../evidence/stage4/latency_by_period.txt).
 
 **Did 30 s hold?** In every period where the job was running, **yes**, including a 50-file re-upload burst (max 21 s). It broke only while the job was deliberately down; in those periods it measures how long recovery takes, not how fast processing is.
 
@@ -40,7 +40,7 @@ Sources: [evidence/stage3/latency_run1.txt](evidence/stage3/latency_run1.txt), [
 
 ² The p95 is the first batch after each of 5 test restarts. Spark generates and compiles code for a query plan the first time it runs (~9 s on 2 CPUs).
 
-Breakdown: [evidence/stage4/latency_breakdown.txt](evidence/stage4/latency_breakdown.txt).
+Breakdown: [evidence/stage4/latency_breakdown.txt](../../evidence/stage4/latency_breakdown.txt).
 
 ## Change made because of these numbers: warm-up before listening
 The first batch after every restart spent ~9–11 s inside Spark compiling the plan, adding that much to every recovery. The job now runs its exact batch plan once on a two-line in-memory file **before** the query starts (`warm_up()` in `jobs/stream_events.py`, writes nothing).

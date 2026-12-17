@@ -60,6 +60,9 @@ RESTART_WINDOW_S = int(os.environ.get("RESTART_WINDOW_S", "600"))
 CATALOGUE_REFRESH_S = 300
 KAFKA_BOOTSTRAP = os.environ.get("KAFKA_BOOTSTRAP", "redpanda:9092")
 KAFKA_TOPIC = os.environ.get("KAFKA_TOPIC", "shopper-events")
+# The queue carries no header line and may split one producer batch across micro-batches,
+# so the expected row width gets a floor: the 12 columns of the published header (ADR-006).
+MIN_EXPECTED_TOKENS = 12 if SOURCE == "kafka" else None
 
 # TEST ONLY. Crash at an exact point to prove recovery, e.g.
 #   FAULT_INJECT=before_commit:12   die after writing batch 12, before COMMIT
@@ -131,7 +134,7 @@ def build_source():
         reader = spark.readStream.option("maxFilesPerTrigger", MAX_FILES_PER_TRIGGER)
         if CLEAN_SOURCE == "archive":
             # move each file out of the watched folder after its batch commits, so the
-            # per-trigger listing stays small (ADR-006; load test showed listing cost
+            # per-trigger listing stays small (ADR-005; load test showed listing cost
             # grows with folder size). Files keep their full path under ARCHIVE_DIR.
             reader = reader.option("cleanSource", "archive").option("sourceArchiveDir", ARCHIVE_DIR)
         files = (reader
@@ -157,7 +160,7 @@ def process_batch(lines_df, batch_id: int):
         log.info(json.dumps({"event": "batch_skipped_already_committed", "batch_id": batch_id}))
         return
 
-    classified = classify_lines(lines_df).persist()
+    classified = classify_lines(lines_df, MIN_EXPECTED_TOKENS).persist()
     try:
         parsed = apply_catalogue(parse_events(classified), catalogue_df())
         out = parsed.select(*[F.col(c) for c in EVENT_COLS],
@@ -243,7 +246,7 @@ def warm_up():
     """Run the exact batch plan once on a two-line in-memory file, writing nothing.
     Spark compiles (code-generates) a plan the first time it runs; doing that
     before the query starts takes ~9 s off the first real batch after every
-    restart, i.e. off every recovery (measured in latency_report.md)."""
+    restart, i.e. off every recovery (measured in docs/reports/latency_report.md)."""
     t0 = time.perf_counter()
     files = spark.createDataFrame([(_WARMUP_FILE, "warmup.csv", datetime(2026, 1, 1))],
                                   "value STRING, source_file STRING, landed_at TIMESTAMP")
@@ -284,7 +287,7 @@ def active_version_guard():
                           "reason": f"the database says {active[0]} (scoreboard {active[1]}) is the active version, "
                                     f"not {QUERY_NAME} (scoreboard {SCOREBOARD_VERSION})",
                           "fix": "start the active version, or switch it with sql/set_active_version.sql "
-                                 "(runbook.md section 6)"}))
+                                 "(docs/operations/runbook.md section 6)"}))
     raise SystemExit(3)
 
 
@@ -299,7 +302,7 @@ def checkpoint_guard():
         says "already committed" for 0..N, and new files are skipped for ever;
       - checkpoint older than the database: same, for the gap;
       - database older than the checkpoint: Spark never re-reads those files.
-    Fix (runbook.md, "Checkpoint"): start under a NEW QUERY_NAME, or restore the
+    Fix (docs/operations/runbook.md, "Checkpoint"): start under a NEW QUERY_NAME, or restore the
     matching backup. CHECKPOINT_GUARD=off overrides it (last resort; see runbook)."""
     commits = os.path.join(CHECKPOINT, "commits")
     ids = [int(n) for n in os.listdir(commits) if n.isdigit()] if os.path.isdir(commits) else []
@@ -312,7 +315,7 @@ def checkpoint_guard():
         return
     if ckpt_last is None:
         why = (f"the checkpoint {CHECKPOINT} is empty but the database already has batches 0..{db_last} "
-               f"for {QUERY_NAME}: new files would be skipped as 'already committed'")
+               f"for {QUERY_NAME}: new input (files or messages) would be skipped as 'already committed'")
     elif d > c:
         why = f"the checkpoint is {d - c} batches behind the database (restored from an old copy?)"
     else:
@@ -321,7 +324,7 @@ def checkpoint_guard():
         log.warning(json.dumps({**rec, "result": "OVERRIDDEN", "reason": why}))
         return
     log.error(json.dumps({**rec, "result": "REFUSED", "reason": why,
-                          "fix": "start under a new QUERY_NAME (see runbook.md, Checkpoint)"}))
+                          "fix": "start under a new QUERY_NAME (see docs/operations/runbook.md, Checkpoint)"}))
     raise SystemExit(3)
 
 

@@ -3,7 +3,7 @@ impact_estimate.py - what each defect would do to Nana's numbers if uncaught.
 
 Independent of Spark on purpose: plain Python csv over the landed files. For
 each defect it computes the error a NAIVE pipeline would put into the
-purchases count and purchase value (GHS), so data_findings.md can rank defects
+purchases count and purchase value (GHS), so docs/reports/data_findings.md can rank defects
 by danger to revenue with real numbers rather than adjectives.
 
 Usage: python tools/impact_estimate.py <landing folder> [catalogue profile.json]

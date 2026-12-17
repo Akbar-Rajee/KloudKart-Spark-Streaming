@@ -1,7 +1,7 @@
 -- 002_seed_catalogue.sql — product reference derived from the Cohort_1 feed.
 -- Generated from evidence/stage1/profile_normal.json; the flash-sale run derived
 -- the identical 26 products. Each product had exactly ONE category and ONE price
--- across all cleanly spelled rows (data_findings.md, F5). Replace with the
+-- across all cleanly spelled rows (docs/reports/data_findings.md, F5). Replace with the
 -- product master when the web team supplies it. Idempotent (upsert).
 SET search_path = kloudkart, public;
 INSERT INTO ref_product (product_id, category, list_price_ghs) VALUES

@@ -4,7 +4,7 @@ pace, as NEW deliveries (new names, atomic rename, fresh landing time).
 
 Used by the recovery tests: it gives a live feed of events the database has
 never seen, without re-running the generator (a re-run of the same cohort
-re-emits the same event_ids, see data_findings.md section 5).
+re-emits the same event_ids, see docs/reports/data_findings.md section 3).
 
 Usage: python tools/feed_from_folder.py <src folder> <first index> <count> [interval_s] [dst]
 """

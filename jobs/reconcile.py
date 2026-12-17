@@ -2,12 +2,18 @@
 reconcile.py - proves the database holds exactly what the feed says it should.
 
 INDEPENDENT of the Spark pipeline on purpose: plain Python re-reads every file in
-the landing folder, applies the documented rules (data_findings.md section 5)
+the landing folder, applies the documented rules (docs/reports/data_findings.md section 3)
 with its own code, and compares the expected result with PostgreSQL. If the
 pipeline lost, double-counted, or mis-filed anything, a check fails.
 
 Run (inside the Spark container, which has python3 + psycopg; no Spark used):
     python3 /opt/kloudkart/jobs/reconcile.py [--query shopper_events_v1] [--out FILE]
+
+Queue source (ADR-006): dump the topic on the host first (tools/dump_topic.py),
+then add --topic-dump /opt/kloudkart/logs/topic_dump.jsonl. Each producer batch
+(message header batch_file) is then a "file", the message offset its line number
+and the message timestamp its landing time; the width floor is the 12 published
+columns, as in the job. C6 then also checks every message was read exactly once.
 
 Checks
   C1  every distinct valid event in the files is in shopper_events, and nothing else
@@ -43,6 +49,8 @@ ap.add_argument("--wait", type=int, default=90,
 ap.add_argument("--scoreboard", choices=("v1", "v2"), default=None,
                 help="which scoreboard C5 checks; default: the active version's (kloudkart.active_version)")
 ap.add_argument("--out", default=None, help="also write the JSON result here")
+ap.add_argument("--topic-dump", default=None,
+                help="reconcile against a dump of the topic (tools/dump_topic.py) instead of landing/")
 ap.add_argument("--all", action="store_true",
                 help="expect EVERY file on disk to be loaded (use once the feed has stopped "
                      "and the job has caught up). Default: judge only files the job has read, "
@@ -68,7 +76,8 @@ if args.all:
     # 2026-12-17: batch 125 committed 1 s after the snapshot). So: wait until every
     # file that is on disk now is in the manifest, THEN take the snapshot.
     conn.autocommit = True
-    wanted = {f.name for f in Path(args.landing).glob("events_*.csv")}
+    wanted = ({json.loads(x)["batch_file"] for x in Path(args.topic_dump).read_text(encoding="utf-8").splitlines()}
+              if args.topic_dump else {f.name for f in Path(args.landing).glob("events_*.csv")})
     deadline = time.time() + args.wait
     while True:
         loaded = {r[0] for r in conn.execute(
@@ -123,24 +132,49 @@ def count_fields(line):
     return len(next(csv.reader([line])))
 
 
+TOPIC_WIDTH_FLOOR = 12   # the published header's columns; the queue carries no header line
+
+
+def sources():
+    """Yields (name, [(line_no, line, landed_at)], width floor) per file on disk,
+    or per producer batch on the topic (--topic-dump)."""
+    if args.topic_dump:
+        groups = {}
+        for x in Path(args.topic_dump).read_text(encoding="utf-8").splitlines():
+            m = json.loads(x)
+            name = m["batch_file"] or f"kafka:{m['topic']}/{m['partition']}"
+            groups.setdefault(name, []).append(
+                (m["offset"], m["value"], datetime.fromtimestamp(m["timestamp_ms"] / 1000, tz=timezone.utc)))
+        for name in sorted(groups):
+            if not args.all and name not in MANIFEST:
+                skipped_unread.append(name)
+                continue
+            yield name, sorted(groups[name], key=lambda t: (t[2], t[0])), TOPIC_WIDTH_FLOOR
+        return
+    for f in sorted(Path(args.landing).glob("events_*.csv")):
+        if not args.all and f.name not in MANIFEST:
+            skipped_unread.append(f.name)
+            continue
+        landed = datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc)
+        # physical line numbers (1-based, split on \r?\n only), the documented lineage rule
+        yield f.name, [(i, ln, landed) for i, ln in
+                       enumerate(re.split(r"\r?\n", f.read_bytes().decode("utf-8")), 1) if ln != ""], 0
+
+
 expected = {}            # event_id -> (sort key, record)
 quarantine = {}          # line_hash -> reason
 files_on_disk = {}       # name -> data lines
 skipped_unread = []
-for f in sorted(Path(args.landing).glob("events_*.csv")):
-    if not args.all and f.name not in MANIFEST:
-        skipped_unread.append(f.name)
-        continue
-    landed = datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc)
-    # physical line numbers (1-based, split on \r?\n only), the documented lineage rule
-    numbered = [(i, ln) for i, ln in enumerate(re.split(r"\r?\n", f.read_bytes().decode("utf-8")), 1)
-                if ln != ""]
-    lines = [ln for _, ln in numbered]
+messages_read = 0
+for name, numbered, width_floor in sources():
+    lines = [ln for _, ln, _ in numbered]
     headers = [ln for ln in lines if ln.startswith("event_id,")]
     width = count_fields(headers[0]) if headers else max(count_fields(ln) for ln in lines)
-    data = [(i, ln) for i, ln in numbered if not ln.startswith("event_id,")]
-    files_on_disk[f.name] = len(data)
-    for line_no, ln in data:
+    width = max(width, width_floor)
+    data = [(i, ln, landed) for i, ln, landed in numbered if not ln.startswith("event_id,")]
+    files_on_disk[name] = len(data)
+    messages_read += len(numbered)
+    for line_no, ln, landed in data:
         r = next(csv.reader([ln]))
         h = hashlib.sha256(ln.encode("utf-8")).hexdigest()
         reason = None
@@ -170,14 +204,15 @@ for f in sorted(Path(args.landing).glob("events_*.csv")):
         if reason:
             quarantine.setdefault(h, reason)
             continue
-        key = (landed, f.name, line_no)
+        key = (landed, name, line_no)
         rec = {"event_type": TYPES[r[6].strip().lower()], "category": category,
                "day": ts.date().isoformat(), "qty": int(qty), "price": price(r[8], r[9])}
         eid = r[0].strip()
         if eid not in expected or key < expected[eid][0]:
             expected[eid] = (key, rec)
 
-result = {"checked_at": datetime.now(timezone.utc).isoformat(), "landing": args.landing,
+result = {"checked_at": datetime.now(timezone.utc).isoformat(),
+          "source": f"topic dump {args.topic_dump}" if args.topic_dump else f"folder {args.landing}",
           "mode": "all files on disk" if args.all else "files the job has read",
           "unread_files_excluded": len(skipped_unread),
           "files_on_disk": len(files_on_disk), "data_lines_on_disk": sum(files_on_disk.values()),
@@ -256,6 +291,15 @@ check("C6_files_read_whole", not partial and not (args.all and pending),
             "'not caught up'; wait and re-run" if args.all and pending else None),
       files_in_manifest=len(man), partially_read=partial,
       not_yet_read=len(pending), not_yet_read_sample=pending[:5])
+if args.topic_dump:
+    # the queue's own exactly-once-read check: every message on the topic was taken
+    # into exactly one committed batch (a batch replayed after a crash is skipped by
+    # the batch sentinel, so it is not counted twice)
+    cur.execute("SELECT coalesce(sum(data_lines), 0) FROM batch_log WHERE query_name = %s",
+                (args.query or "",))
+    read_by_job = int(cur.fetchone()[0])
+    check("C6b_every_message_read_once", read_by_job == messages_read,
+          messages_on_topic=messages_read, lines_in_committed_batches=read_by_job, query=args.query)
 
 # C7 batch log
 qf = "WHERE query_name = %s" if args.query else ""

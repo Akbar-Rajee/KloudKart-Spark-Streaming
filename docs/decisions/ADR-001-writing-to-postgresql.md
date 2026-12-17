@@ -1,6 +1,11 @@
 # ADR-001: How the streaming job writes to PostgreSQL
 
-**Status:** Accepted, 2026-12-17
+| | |
+|---|---|
+| **Status** | Accepted, 2026-12-17 |
+| **Decision** | Each micro-batch is written by psycopg in **one PostgreSQL transaction** (COPY into temp tables, one set-based merge), not by Spark's JDBC writer. |
+| **Evidence** | `evidence/stage3/`, `evidence/stage4/` (kill tests before and after commit; ~20 ms database time per batch) |
+| **Measured on** | Spark container 2 CPU / 4 GiB; PostgreSQL 16.16; host i7-10510U 4C/8T, 31 GB, Windows 11 + Docker Desktop (WSL2) |
 
 ## Context
 PostgreSQL is Kloud Kart's analytics database and is not changing. Each micro-batch has to land raw events, quarantined lines and scoreboard increments **so they can be queried within 30 s of the file landing**, and **without ever counting an event twice** (ADR-002). Spark's built-in JDBC writer can only `INSERT` or overwrite: it cannot express `INSERT … ON CONFLICT … RETURNING`, and it writes each partition in its own transaction. Measured batch size (Stage 1): 40–283 rows per file, 1–4 files per 5 s trigger at today's volume; up to a few thousand rows per batch under load.

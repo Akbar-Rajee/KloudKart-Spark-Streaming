@@ -1,0 +1,23 @@
+# Checkpoint lost on the queue job (2026-12-17), scratch database kloudkart_kafka
+## 16:16:13 ops stop, then the checkpoint folder is moved aside (simulates loss):
+stopped cleanly
+  moved to checkpoints/shopper_events_kafka.lost_stage10
+## 16:16:20 ops start with no checkpoint (same name):
+REFUSED by the checkpoint guard:
+  the checkpoint /opt/kloudkart/checkpoints/shopper_events_kafka is empty but the database already has batches 0..80 for shopper_events_kafka: new files would be skipped as 'already committed'
+  -> docs/operations/runbook.md, section 'Checkpoint: deleted, lost or out of step'
+{"event": "checkpoint_guard", "checkpoint_last_batch": null, "database_last_batch": 80, "result": "REFUSED", "reason": "the checkpoint /opt/kloudkart/checkpoints/shopper_events_kafka is empty but the database already has batches 0..80 for shopper_events_kafka: new files would be skipped as 'already 
+## runbook section 7: start as a new version under a new name; a new checkpoint starts at startingOffsets=earliest,
+## i.e. re-reads everything the broker still retains (7 days), and event_id rejects what is already loaded
+       query_name       | scoreboard_version |            set_at             |                            note                             
+------------------------+--------------------+-------------------------------+-------------------------------------------------------------
+ shopper_events_kafka_b | v2                 | 2026-12-17 16:16:32.743375+00 | Stage 10: queue job restarted after its checkpoint was lost
+## 16:16:33 ops start (follows the active version):
+started: shopper_events_kafka_b (pid 46787); log: logs/shopper_events_kafka_b.log
+       query_name       | batches | messages_read | inserted | duplicates_rejected | first_batch | last_commit 
+------------------------+---------+---------------+----------+---------------------+-------------+-------------
+ shopper_events_kafka_b |       1 |         15096 |        0 |               14957 | 16:17:00    | 16:17:10
+(1 row)
+
+## reconcile (new name re-read the whole topic): PASS - C1, C2, C3, C4, C5, C6, C6b, C7
+   messages on topic 15096 = lines read by shopper_events_kafka_b 15096 | raw events 7771

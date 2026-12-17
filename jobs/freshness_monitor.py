@@ -11,7 +11,7 @@ the worse of which is compared with the 30 s target:
   2. worst landed->queryable among batches committed in the last check window.
      Catches a job that is alive but slow.
 
-Alert behaviour (ADR-005):
+Alert behaviour (ADR-004):
   FIRING    after BREACH_CHECKS consecutive checks over the threshold (debounce)
   REMINDER  every REMIND_MINUTES while still firing (not every check)
   RESOLVED  after CLEAR_CHECKS consecutive checks back under (hysteresis)
@@ -49,7 +49,7 @@ HEARTBEAT_STALE_S = 30   # the job rewrites its status file every few seconds; o
 STATE_FILE = LOG_DIR / "alert_state.json"
 LOG_FILE = LOG_DIR / "freshness_monitor.log"
 
-FIRST_RESPONSE = """FIRST RESPONSE (runbook.md, "Freshness alert"):
+FIRST_RESPONSE = """FIRST RESPONSE (docs/operations/runbook.md, "Freshness alert"):
  1. Is the job running?   docker compose exec spark bash /opt/kloudkart/jobs/ops.sh status
  2. NOT RUNNING -> start it: docker compose exec spark bash /opt/kloudkart/jobs/ops.sh start
     (safe at any time: every write is duplicate-proof; it resumes from its checkpoint)

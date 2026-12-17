@@ -1,0 +1,57 @@
+# Re-upload onto the topic: event_generator.py --replay landing/_replay_kafka --sink kafka (as shipped)
+# landing/_replay_kafka = folder files events_000002..000100 (same events the queue run delivered); the replay sends the last 49
+## BEFORE 16:11:51
+-[ RECORD 1 ]------+----------
+raw_events         | 7771
+purchases          | 222
+purchase_value_ghs | 473873.32
+sb_views           | 6579
+sb_carts           | 970
+sb_purchases       | 222
+sb_value           | 473873.32
+sb_shoppers        | 5146
+sb_buyers          | 222
+quarantined        | 75
+last_batch         | 61
+
+## replay
+re-uploading 49 file(s) that already landed once
+  events_000052_20261217T113841.csv  ->  topic shopper-events (64 messages)
+  events_000053_20261217T113844.csv  ->  topic shopper-events (65 messages)
+  events_000100_20261217T114106.csv  ->  topic shopper-events (86 messages)
+## AFTER 16:12:32
+-[ RECORD 1 ]------+----------
+raw_events         | 7771
+purchases          | 222
+purchase_value_ghs | 473873.32
+sb_views           | 6579
+sb_carts           | 970
+sb_purchases       | 222
+sb_value           | 473873.32
+sb_shoppers        | 5146
+sb_buyers          | 222
+quarantined        | 94
+last_batch         | 66
+
+## batches that read the replay
+ batches | messages_read | valid_rows | inserted | duplicates_rejected | quarantined_lines 
+---------+---------------+------------+----------+---------------------+-------------------
+       5 |          3812 |       3784 |        0 |                3784 |                28
+(1 row)
+
+## Note on quarantined 75 -> 94: the quarantine is keyed by the hash of the raw line, not by event. The replayed
+## files were written by an earlier run, whose event_time text differs (the simulator stamps time when it sends),
+## so 19 of the 28 bad lines are new LINES; 9 had identical text and were not stored again. No quarantined line
+## is counted anywhere in Nana's numbers.
+## Reconcile of the whole topic (queue run + replay), independent re-read:
+11748 messages from 3 partitions -> logs\topic_dump.jsonl  (end offsets [3959, 3845, 3944])
+RECONCILIATION PASS (8 of 8 checks, listed below)
+{'files_on_disk': 148, 'data_lines_on_disk': 11748, 'expected_events': 7771, 'expected_quarantine': 94}
+  C1_events_exact PASS {'expected': 7771, 'in_db': 7771, 'wrong_source_line': 0}
+  C2_quarantine_exact PASS {'expected': 94, 'in_db': 94}
+  C3_counts_by_day_category_type PASS {}
+  C4_purchases_per_day PASS {}
+  C5_scoreboard_equals_raw PASS {'mismatched_cells': 0}
+  C6_files_read_whole PASS {}
+  C6b_every_message_read_once PASS {'messages_on_topic': 11748, 'lines_in_committed_batches': 11748}
+  C7_batch_log_adds_up PASS {'sum_inserted': 7771, 'sum_duplicates': 3873}

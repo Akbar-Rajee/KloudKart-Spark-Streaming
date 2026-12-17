@@ -126,7 +126,7 @@ services:
       - "${MAILPIT_UI_PORT:-8025}:8025"    # web UI: the inbox
       - "${MAILPIT_SMTP_PORT:-1025}:1025"  # SMTP, for an alert sent from your machine
 
-  # Added (ADR-005): the freshness monitor. Its own container, so it keeps
+  # Added (ADR-004): the freshness monitor. Its own container, so it keeps
   # watching when the streaming job dies; restarted by Docker if it crashes.
   # Reuses the Spark image (python3 + psycopg already there); tiny limits so it
   # does not disturb the Spark measurements. Started with --profile alerts.

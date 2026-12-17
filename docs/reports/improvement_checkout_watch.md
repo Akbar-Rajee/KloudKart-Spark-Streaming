@@ -1,19 +1,24 @@
-# ADR-007: Improvement beyond the brief: a checkout-drop warning
+# Improvement beyond the brief: a checkout-drop warning
 
-- **Status:** Accepted, 2026-12-17
-- **Deciders:** data engineering (lab owner)
-- **Built:** `sql/006_checkout_watch.sql` (function `checkout_watch()`, view `v_checkout_watch`), `jobs/checkout_watch.py`, service `checkout-watch` in `docker-compose.yml` (profile `alerts`)
-- **Evidence:** `evidence/stage9/` (backtest, end-to-end alert test with both emails, detection-time calculation)
+A feature rather than an architecture decision, so it is written up here, not as an ADR.
+
+| | |
+|---|---|
+| **Built** | 2026-12-17: `sql/006_checkout_watch.sql` (function `checkout_watch()`, view `v_checkout_watch`), `jobs/checkout_watch.py`, service `checkout-watch` (profile `alerts`) |
+| **In one line** | Emails the promotion owner when a category's carts stop turning into purchases: only when the fall is **large (≥ 40%)** and **not chance (z ≤ −3)** |
+| **Proven** | 0 false alarms backtested at every minute of the real feed; fired and cleared on a recreated sale (23% → 9%); detection ~9–13 min by calculation |
+| **Evidence** | `evidence/stage9/` (backtest, end-to-end alert test with both emails, detection-time calculation) |
+| **Measured on** | Spark container 2 CPU / 4 GiB; PostgreSQL 16.16; watch container 0.1 CPU / 128 MiB; host i7-10510U 4C/8T, 31 GB, Windows 11 + Docker Desktop (WSL2) |
 
 ## Context
-The brief's problem statement is one incident: in last month's phone-accessories flash sale, shoppers added to cart and did not check out, "and nobody saw it in time to act". A live scoreboard makes that visible, but only if someone is staring at the right category at the right minute during a sale. The freshness alert (ADR-005) tells the data team that the numbers are late; nothing tells the business that the numbers are *bad*. Worth to Nana: the one failure she keeps citing gets caught during the sale, while the offer can still change. It also gets to the person who can act on it (the promotion owner), not to data engineering.
+The brief's problem statement is one incident: in last month's phone-accessories flash sale, shoppers added to cart and did not check out, "and nobody saw it in time to act". A live scoreboard makes that visible, but only if someone is staring at the right category at the right minute during a sale. The freshness alert (ADR-004) tells the data team that the numbers are late; nothing tells the business that the numbers are *bad*. Worth to Nana: the one failure she keeps citing gets caught during the sale, while the offer can still change. It also gets to the person who can act on it (the promotion owner), not to data engineering.
 
 ## Decision
 Every minute, for each category, compare the cart-to-purchase rate over the last **15 whole minutes** with the same category's rate over the **2 hours before**. Say **CHECKOUT DROP** only when both hold:
 - **large:** recent rate < 0.6 × normal (buying down by 40% or more);
 - **not chance:** z ≤ −3, where z = (purchases − carts × normal rate) / √(carts × r × (1 − r)), the binomial standard score.
 
-Too little traffic (< 30 recent carts, or < 100 baseline carts) says "too little traffic to judge", never an alert. Alert behaviour copies ADR-005, which the team already knows: fire after 2 consecutive DROP checks, remind every 30 min, clear after 3 normal checks, per category, with state saved across restarts. No judging while the freshness alert is firing, because the recent window is then incomplete. The email goes to the promotion desk in business language, with three first steps.
+Too little traffic (< 30 recent carts, or < 100 baseline carts) says "too little traffic to judge", never an alert. Alert behaviour copies ADR-004, which the team already knows: fire after 2 consecutive DROP checks, remind every 30 min, clear after 3 normal checks, per category, with state saved across restarts. No judging while the freshness alert is firing, because the recent window is then incomplete. The email goes to the promotion desk in business language, with three first steps.
 
 The rule lives in SQL, so the analyst can see what the alert sees (`SELECT * FROM kloudkart.v_checkout_watch`) and backtest it (`checkout_watch(as_of)`). It reads `v_scoreboard_minute`, so it follows the active scoreboard version.
 

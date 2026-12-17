@@ -14,7 +14,7 @@ Last successful commit:    2026-12-17T12:02:13.513172+00:00
 Streaming job status:      stopped (heartbeat 2026-12-17T12:02:14.423371+00:00, restarts 0)
 Alert started (UTC):       2026-12-17T12:02:55.431473+00:00
 
-FIRST RESPONSE (runbook.md, "Freshness alert"):
+FIRST RESPONSE (docs/operations/runbook.md, "Freshness alert"):
  1. Is the job running?   docker compose exec spark bash /opt/kloudkart/jobs/ops.sh status
  2. NOT RUNNING -> start it: docker compose exec spark bash /opt/kloudkart/jobs/ops.sh start
     (safe at any time: every write is duplicate-proof; it resumes from its checkpoint)
@@ -57,7 +57,7 @@ Last successful commit:    2026-12-17T12:09:38.435124+00:00
 Streaming job status:      stopped (heartbeat 2026-12-17T12:10:19.859623+00:00, restarts 0)
 Alert started (UTC):       2026-12-17T12:10:51.266889+00:00
 
-FIRST RESPONSE (runbook.md, "Freshness alert"):
+FIRST RESPONSE (docs/operations/runbook.md, "Freshness alert"):
  1. Is the job running?   docker compose exec spark bash /opt/kloudkart/jobs/ops.sh status
  2. NOT RUNNING -> start it: docker compose exec spark bash /opt/kloudkart/jobs/ops.sh start
     (safe at any time: every write is duplicate-proof; it resumes from its checkpoint)
@@ -82,7 +82,7 @@ Last successful commit:    2026-12-17T12:09:38.435124+00:00
 Streaming job status:      stopped (heartbeat 2026-12-17T12:10:19.859623+00:00, restarts 0)
 Alert started (UTC):       2026-12-17T12:10:51.266889+00:00
 
-FIRST RESPONSE (runbook.md, "Freshness alert"):
+FIRST RESPONSE (docs/operations/runbook.md, "Freshness alert"):
  1. Is the job running?   docker compose exec spark bash /opt/kloudkart/jobs/ops.sh status
  2. NOT RUNNING -> start it: docker compose exec spark bash /opt/kloudkart/jobs/ops.sh start
     (safe at any time: every write is duplicate-proof; it resumes from its checkpoint)
@@ -107,7 +107,7 @@ Last successful commit:    2026-12-17T12:09:38.435124+00:00
 Streaming job status:      stopped (heartbeat 2026-12-17T12:10:19.859623+00:00, restarts 0)
 Alert started (UTC):       2026-12-17T12:10:51.266889+00:00
 
-FIRST RESPONSE (runbook.md, "Freshness alert"):
+FIRST RESPONSE (docs/operations/runbook.md, "Freshness alert"):
  1. Is the job running?   docker compose exec spark bash /opt/kloudkart/jobs/ops.sh status
  2. NOT RUNNING -> start it: docker compose exec spark bash /opt/kloudkart/jobs/ops.sh start
     (safe at any time: every write is duplicate-proof; it resumes from its checkpoint)
@@ -132,7 +132,7 @@ Last successful commit:    2026-12-17T12:13:53.290474+00:00
 Streaming job status:      running (heartbeat 2026-12-17T12:13:55.485587+00:00, restarts 0)
 Alert started (UTC):       2026-12-17T12:10:51.266889+00:00
 
-FIRST RESPONSE (runbook.md, "Freshness alert"):
+FIRST RESPONSE (docs/operations/runbook.md, "Freshness alert"):
  1. Is the job running?   docker compose exec spark bash /opt/kloudkart/jobs/ops.sh status
  2. NOT RUNNING -> start it: docker compose exec spark bash /opt/kloudkart/jobs/ops.sh start
     (safe at any time: every write is duplicate-proof; it resumes from its checkpoint)

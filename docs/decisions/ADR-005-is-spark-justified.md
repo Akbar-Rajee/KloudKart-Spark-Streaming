@@ -1,14 +1,21 @@
-# ADR-006: Is Spark justified at this volume?
+# ADR-005: Is Spark justified at this volume?
 
-- **Status:** Accepted, 2026-12-17
-- **Evidence:** `load_test_report.md`, `evidence/stage7/` (14 load steps, per-step design comparisons, CPU/memory samples)
-- **Machine (all numbers):** consumer container 2 CPU / 4 GiB; PostgreSQL 16 unpinned; host i7-10510U 4C/8T, 31 GB, Windows 11 + Docker Desktop
+| | |
+|---|---|
+| **Status** | Accepted, 2026-12-17 |
+| **Decision** | **No, not at this volume.** Keep the proven Spark job for today's live scoreboard; move ingestion to the plain-Python poller before traffic grows. |
+| **Evidence** | `docs/reports/load_test_report.md`, `evidence/stage7/` (14 load steps, per-step design comparisons, CPU/memory samples) |
+| **Measured on** | consumer container 2 CPU / 4 GiB; PostgreSQL 16.16; host i7-10510U 4C/8T, 31 GB, Windows 11 + Docker Desktop (WSL2) |
 
-## Question
+## Context
 Kloud Kart's feed today is **~27 events/s in ~80-row CSV files, one every ~3 s** (~2.3 M events/day if sustained), into PostgreSQL on ordinary hardware with no cloud budget. The pipeline was built on Spark Structured Streaming. Is a distributed stream processor the right tool for this, now and if traffic triples?
 
-## Answer
+## Decision
 **No, not at this volume.** The work per batch (split lines, parse, look up a 26-product catalogue, write to PostgreSQL) fits comfortably in one ordinary Python process. Spark adds cost and, here, a bottleneck, without adding anything the workload needs.
+
+1. **Today:** keep the proven Spark job running for the live scoreboard. At today's volume it meets the promise with margin (p95 8.1 s), and it is the system the drills, alert and runbook are written for.
+2. **Before traffic grows** (promotion season, or any plan to triple): move ingestion to the poller. The cutover is the runbook's new-version procedure (§6): stop Spark, start the poller under its own query name; files Spark already loaded are rejected as duplicates by the database, so nothing is double-counted. Before that, repeat on the poller the Stage 4 crash tests and the Stage 5 alert test, and add poller commands to `ops.sh` and the runbook.
+3. **Until then**, if a flash sale is planned at ≥ ×3 traffic, treat it as a known risk: the freshness alert will fire, and data will catch up within ~35 s after the peak (measured).
 
 ## Evidence (same events, same writer, same database, same 5 s trigger)
 | Traffic | Spark p95 | Spark files > 30 s | Poller p95 | Poller files > 30 s |
@@ -28,27 +35,22 @@ Kloud Kart's feed today is **~27 events/s in ~80-row CSV files, one every ~3 s**
 
 Both designs loaded **exactly the same rows** at every step (`compare_<step>.json`) and on the live data (every column of every row).
 
-**Why Spark struggles here:** its file source re-lists the whole folder and checks every file it has ever seen, every trigger. That took up to 112 s at 1,200 files while the CPUs were half idle. More CPUs would not fix it. Spark's own `cleanSource=archive` halves the damage at ×10 and does nothing at ×40 (`load_test_report.md`).
+**Why Spark struggles here:** its file source re-lists the whole folder and checks every file it has ever seen, every trigger. That took up to 112 s at 1,200 files while the CPUs were half idle. More CPUs would not fix it. Spark's own `cleanSource=archive` halves the damage at ×10 and does nothing at ×40 (`docs/reports/load_test_report.md`).
 
-## Options considered
+## Alternatives considered
 | Option | For | Against | Verdict |
 |---|---|---|---|
 | **A. Keep Spark as built** | Proven in Stages 4–6 (kill tests, alert, runbook); meets 30 s today with margin | Misses 30 s in a ×3 flash sale (the rubric's "survives tripling"); 1.4 GiB and a busy CPU for 27 events/s; checkpoint must be kept in step with the database | Acceptable **today only** |
 | **B. Spark + `cleanSource=archive`** | Small change; stops the folder growing for ever on long days | Still fails from ×10; moves every file twice over a slow mount; the runbook's "re-read `landing/` for a new version" must then read the archive too | Do it if Spark stays (long-day hygiene), not as the fix |
 | **C. Bigger machine for Spark** | No code change | The bottleneck is listing, not CPU (CPU ~50% used): money for no gain | Rejected |
 | **D. Plain-Python poller** (`jobs/poller.py`) | Holds to ×40 at p95 ≤ 10.4 s; ~1/50 of the memory; no checkpoint to drift (the database is the checkpoint); same writer and duplicate guards, so the same proofs apply to the data | Built today; the crash, alert and runbook drills were done on Spark and must be repeated on it; one process: no horizontal scale-out; no Spark API for future stateful work | **Recommended**, after the steps below |
-| **E. Spark with a queue (Kafka/Redpanda) instead of a folder** | No folder listing at all; offsets instead of file lists | A broker to run; same Spark cost; the workload still does not need Spark | Evaluated in the queue-swap ADR (Stage 10) |
-
-## Decision
-1. **Today:** keep the proven Spark job running for the live scoreboard. At today's volume it meets the promise with margin (p95 8.1 s), and it is the system the drills, alert and runbook are written for.
-2. **Before traffic grows** (promotion season, or any plan to triple): move ingestion to the poller. The cutover is the runbook's new-version procedure (§6): stop Spark, start the poller under its own query name; files Spark already loaded are rejected as duplicates by the database, so nothing is double-counted. Before that, repeat on the poller the Stage 4 crash tests and the Stage 5 alert test, and add poller commands to `ops.sh` and the runbook.
-3. **Until then**, if a flash sale is planned at ≥ ×3 traffic, treat it as a known risk: the freshness alert will fire, and data will catch up within ~35 s after the peak (measured).
+| **E. Spark with a queue (Kafka/Redpanda) instead of a folder** | No folder listing at all: built and measured in ADR-006, it held p95 7.6 s at ×40 (folder: 300 s) | A broker to run and keep redundant; same Spark memory (1.3 GiB); needs the shop export to publish to the queue | Viable later; not before the fashion sale (ADR-006) |
 
 ## When Spark *would* be justified (the flip points)
 Re-open this decision if any of these become true:
 - **Volume** beyond what one process handles: the poller used ~11% of one CPU at ×40 (1,081 events/s). Several times more is plausible but **untested**; measure before relying on it. Sustained thousands of events per second, or files too large for one process, is Spark territory.
 - **Stateful stream logic**: joins between streams, sessionisation, windows over hours with watermarks. That is where Spark earns its complexity; today all aggregation is a simple add in SQL.
-- **A partitioned queue with many consumers** (the queue-swap stretch) where parallel, coordinated reading matters more than per-node cost.
+- **A partitioned queue with many consumers** where parallel, coordinated reading matters more than per-node cost. Measured in ADR-006: on a queue, Spark held ×40 at p95 7.6 s, so the folder listing, not Spark itself, set the limit found here.
 - **Team standard**: if the company already runs Spark clusters and on-call knows them, operating one more Spark job may be cheaper than operating a bespoke poller. Not the case here (one machine, no cluster).
 
 ## Consequences

@@ -1,12 +1,16 @@
-# ADR-005: Freshness alert — what it measures, when it fires, who it reaches
+# ADR-004: Freshness alert — what it measures, when it fires, who it reaches
 
-- **Status:** Accepted, 2026-12-17
-- **Deciders:** data engineering (lab owner)
-- **Built:** `jobs/freshness_monitor.py`, service `freshness-monitor` in `docker-compose.yml` (profile `alerts`)
-- **Evidence:** `evidence/stage5/` (inbox screenshot, the 7 emails, monitor log, timelines, reconcile)
+| | |
+|---|---|
+| **Status** | Accepted, 2026-12-17 |
+| **Decision** | A monitor in **its own container** emails **data on-call** when data is **more than 30 s behind**: fire after 2 checks over, remind every 15 min, clear after 3 good checks. |
+| **Evidence** | `evidence/stage5/` (inbox screenshot, the 7 emails, monitor log, timelines, reconcile); Drill 1 in `docs/operations/postmortem.md` |
+| **Measured on** | Spark container 2 CPU / 4 GiB; PostgreSQL 16.16; host i7-10510U 4C/8T, 31 GB, Windows 11 + Docker Desktop (WSL2); monitor 0.25 CPU / 256 MiB |
+
+Built: `jobs/freshness_monitor.py`, service `freshness-monitor` in `docker-compose.yml` (profile `alerts`).
 
 ## Context
-Nana's promise is "numbers in the database within 30 seconds of the file landing" (see latency_report.md: p95 7.5 s when healthy). Stage 4 showed what breaks it: **the job not running**. A crash costs 40–70 s of freshness even with an immediate restart, and with nobody watching it costs everything until someone notices the scoreboard has stopped moving. Today, the person who notices is Nana's analyst, the customer of the data. The alert exists so that the data team finds out first.
+Nana's promise is "numbers in the database within 30 seconds of the file landing" (see docs/reports/latency_report.md: p95 7.5 s when healthy). Stage 4 showed what breaks it: **the job not running**. A crash costs 40–70 s of freshness even with an immediate restart, and with nobody watching it costs everything until someone notices the scoreboard has stopped moving. Today, the person who notices is Nana's analyst, the customer of the data. The alert exists so that the data team finds out first.
 
 ## Decision
 
@@ -44,9 +48,9 @@ Every FIRING/REMINDER email contains the current lag, the oldest waiting file, t
 4. Running and committing but slow → a backlog is draining or volume is above tested capacity; watch it fall, then escalate.
 5. Tell the analyst the board is behind until RESOLVED arrives.
 
-The full procedure is in `runbook.md` ("Freshness alert").
+The full procedure is in `docs/operations/runbook.md` ("Freshness alert").
 
-## Proof (real runs, 2026-12-17, Spark 2 CPU / 4 GiB, monitor 0.25 CPU / 256 MiB)
+## Evidence (real runs, 2026-12-17)
 | Test | What happened | Result |
 |---|---|---|
 | **Fire and clear** | Feed at normal pace; job stopped 12:02:08 | **FIRING 12:02:55** (lag 46 s, 16 files waiting, "job stopped"); job restarted 12:04:06; **RESOLVED 12:05:39** ("was down 2m43s, worst 162s") |

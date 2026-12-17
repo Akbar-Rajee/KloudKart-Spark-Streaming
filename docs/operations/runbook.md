@@ -12,7 +12,7 @@ You need no password: the database password lives only in `.env` (never in Git, 
 | Freshness monitor | container `freshness-monitor` | emails `data-oncall@` when data is > 30 s behind |
 | Mailpit | container `mailpit`, http://localhost:8025 | the inbox the alerts arrive in (lab stand-in for company mail) |
 
-**The promise:** an event is queryable within **30 s** of its file landing (healthy p95 7.5 s; `latency_report.md`).
+**The promise:** an event is queryable within **30 s** of its file landing (healthy p95 7.5 s; `docs/reports/latency_report.md`).
 **The safety net:** every write is duplicate-proof. Re-reading a file, replaying a batch or restarting at any moment cannot double-count (proven: `evidence/stage4/SUMMARY.md`). **So when in doubt, restarting the job is safe.**
 
 ## 1. How to type the commands
@@ -55,7 +55,7 @@ Get-Content logs\freshness_monitor.log -Tail 3
 | `its worst file latency` | < 30 s (typically 3–10 s) | > 30 s |
 | monitor log `"state"` / `"lag_s"` | `OK`, lag < 30 | `FIRING`, lag growing, `files_waiting` growing |
 
-No files arriving (quiet night, export stopped) looks like "last batch long ago" with `files_waiting: 0`. That is **not** a pipeline fault, but if it happens during opening hours, ask the shop whether the export is running (the monitor cannot detect this; ADR-005).
+No files arriving (quiet night, export stopped) looks like "last batch long ago" with `files_waiting: 0`. That is **not** a pipeline fault, but if it happens during opening hours, ask the shop whether the export is running (the monitor cannot detect this; ADR-004).
 
 **Recent batches**:
 ```powershell
@@ -82,7 +82,7 @@ Data on-call is involved only if the promotion owner thinks the numbers are wron
 3. Is the minute data behind it right? Reconcile (section 8).
 4. Is the watch running? `docker compose ps checkout-watch`; its log is `logs\checkout_watch.log` (one line a minute). Start it with `docker compose --profile alerts up -d checkout-watch`; state is saved, so a restart does not re-send.
 
-Settings and why: `decisions/ADR-007-checkout-drop-watch.md`. It flags a fall of 40% or more and stays quiet on milder falls.
+Settings and why: `docs/reports/improvement_checkout_watch.md`. It flags a fall of 40% or more and stays quiet on milder falls.
 
 ## 5. Drill 1: the job was killed in the middle of a batch
 What happened: the process died (kill -9, out of memory, machine reboot) while a batch was being written.
@@ -95,9 +95,9 @@ What you need to know: the batch's database transaction was either **committed w
 3. `ops start`. **Do not delete or edit the checkpoint folder.** It is what tells Spark which files are done.
 4. `ops logs 10`: expect the next batch to commit (or `batch_skipped_already_committed` for the replayed one), then normal batches.
 5. Prove nothing was lost or doubled (section 8). Expect `ALL PASS`.
-6. Wait for the `RESOLVED` email. Write the postmortem (template: `postmortem.md`).
+6. Wait for the `RESOLVED` email. Write the postmortem (template: `docs/operations/postmortem.md`).
 
-Measured (Drill 1, 2026-12-17, `postmortem.md`): killed 6 ms into a batch's transaction; nothing half-written; `ops start` took 86 s; the killed batch was replayed with the same 3 files and written once; 77 outage files loaded in the next batch; board current 2 min 57 s after the restart command; reconcile `ALL PASS`.
+Measured (Drill 1, 2026-12-17, `docs/operations/postmortem.md`): killed 6 ms into a batch's transaction; nothing half-written; `ops start` took 86 s; the killed batch was replayed with the same 3 files and written once; 77 outage files loaded in the next batch; board current 2 min 57 s after the restart command; reconcile `ALL PASS`.
 
 ## 6. Drill 2: a change that breaks the checkpoint
 **Know which changes break it.** Spark's checkpoint stores *which files were read* (and, for Spark-side aggregations, their running state).
@@ -192,7 +192,7 @@ It prints before/after totals and `mismatched_cells_must_be_0 = 0`. Tested on a 
 | Alert log / alert state | `logs\freshness_monitor.log`, `logs\alert_state.json` |
 | Checkout-drop watch log / state | `logs\checkout_watch.log`, `logs\checkout_watch_state.json` |
 | Alerts inbox | http://localhost:8025 |
-| Why things are built this way | `decisions/ADR-*.md` |
+| Why things are built this way | `docs/decisions/ADR-*.md` |
 | Escalate to | data engineering lead (owner of this pipeline); for the shop export, the e-commerce platform owner |
 
 ## Tested
