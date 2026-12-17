@@ -1,0 +1,5 @@
+# Files here run inside Linux containers (Spark, PostgreSQL): keep LF line
+# endings on every OS so a fresh clone on Windows behaves the same.
+* text=auto eol=lf
+*.docx binary
+*.png binary

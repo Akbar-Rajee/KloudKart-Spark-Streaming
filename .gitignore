@@ -1,0 +1,24 @@
+# --- Secrets: never commit (brief: "No password may be written down anywhere") ---
+.env
+.env.*
+!.env.example
+
+# --- Runtime data: regenerated from the feed, not source code ---
+landing/
+checkpoints/
+landing_*/
+checkpoints_*/
+
+# --- Large/raw evidence dumps (summaries in evidence/ ARE committed) ---
+evidence/raw/
+
+# --- Python / editor noise ---
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*

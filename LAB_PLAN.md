@@ -1,0 +1,190 @@
+# Lab 5B — Live Shopper Activity at Kloud Kart: Staged Plan
+
+> Working plan for building, proving and documenting the streaming pipeline.
+> Each stage ends with a **checkpoint**: something you can run or open that shows the stage is done.
+> Tick the boxes as we go.
+
+---
+
+## 0. What the client actually wants (read this first)
+
+Before any technology, restate the problem in Nana's terms. Every decision we make has to trace back to one of these:
+
+| # | Nana's need | What it means for us technically | Rubric line |
+|---|---|---|---|
+| N1 | Live numbers **< 30 s old** | Measure *file landed → row committed in PostgreSQL*, on a real run | Apply (ingestion), latency_report.md |
+| N2 | **Never count twice**; daily purchases = Finance | Idempotent writes for raw events **and** scoreboard, proven with re-upload tests | Apply/Create (processing) |
+| N3 | Survives a hiccuping feed (out of order, re-sent) | Dedup on a business key, late-data policy, quarantine instead of crash | Apply/Create |
+| N4 | **Proof**, not promises | Evidence folder: logs, SQL output, counts that reconcile | Every line |
+| N5 | Per-category scoreboard (view / cart / purchase) updating ~1 min | Scoreboard table in PostgreSQL, duplicate-safe | Apply/Create, memo |
+| N6 | Hear from the system when numbers go stale | Freshness alert → Mailpit email, fires and clears | Operations |
+| N7 | "Do we even need Spark?" | Load test + a *real* simpler alternative run side by side | Load test + ADR |
+
+Hard constraints (fail if broken):
+- **No password anywhere** except your local, git-ignored `.env`.
+- Every throughput/latency number states **CPU and memory** (Spark container: 2 CPUs / 4 GB).
+- PostgreSQL stays. No cloud.
+
+---
+
+## 1. What I found reading the lab files (senior review)
+
+### 1.1 The feed (from `event_generator.py`)
+Reading the simulator tells us **where to look**; the diagnosis numbers must still come from the actual landed data for our cohort.
+
+| Area | What the generator does | Likely verdict |
+|---|---|---|
+| Event type | 15 spellings (`view`, `View`, `PAGE_VIEW`, `product_view`, `cart_add`, `AddToCart`, `PURCHASE`, `checkout` …) | Normalise to 3 canonical types — **not** an error |
+| Timestamps | 4 valid formats: `YYYY-MM-DD HH:MM:SS`, ISO with `+00:00`, **epoch millis**, `DD/MM/YYYY HH:MM` | Parse all four; only truly invalid ones go to quarantine |
+| Bad timestamps | `""`, `0000-00-00…`, `not_a_date`, `2026-13-45 99:99:99` | Quarantine |
+| Late events | ~3 % are 2–24 min late, ~0.4 % are 2–30 **hours** late | Real events → raw table must keep them (Finance), policy needed for the scoreboard |
+| Prices | ~1.1 % in **pesewas** with currency `GHp` (×100) | Convert ÷100 — a valid row, not junk (decoy) |
+| Prices | `""`, `N/A`, `null`, `GHS 240.00`, `1,240.00` | Some salvageable, some quarantine — judgement call |
+| Quantity | `0`, `-1`, `-2` | Quarantine |
+| Product | blank product_id, or unknown ids 50000–59999 | Judgement call (quarantine vs keep with flag) |
+| Session | blank session_id | Probably keep (event_id is the key) |
+| Category | case/space variants (`fashion`, `Groceries `) | Normalise |
+| City | `Accra, Greater Accra` (quoted comma), `Lagos` | Valid (decoys) — a correct CSV parser handles the quote |
+| Customer | ~42 % blank customer_id | Guest shoppers — valid (decoy) |
+| Duplicates | exact duplicate rows inside a file (~22 % of files) | Dedup on `event_id` |
+| Re-sent ids | old `event_id` reused in a later file (~14 % of files) | Dedup on `event_id`; log conflicts |
+| **No header** | ~2 % of files have **no header row** | ⚠️ `header=true` would silently eat the first event → read headerless and drop header lines by value |
+| Extra column | ~1.5 % of files add `ab_variant` | Tolerate extra column |
+| Truncated rows | ~0.25 % of rows cut short | Quarantine with raw line kept |
+| **Non-atomic write** | ~2 % of files are **copied** into place instead of renamed | ⚠️ Spark could read a half-written file and never re-read it → silent row loss. Needs a reconciliation guard |
+| Re-upload | `--replay` copies an afternoon of files under **new names** | Spark sees them as new files → the database must absorb them |
+
+### 1.2 The infrastructure (`docker-compose.yml`, `Dockerfile`, `.env.example`)
+- Spark 4.1.3 in **local mode**, pinned to **2 CPUs / 4 GB**; PostgreSQL 16; optional Redpanda (Kafka API) and Mailpit (alerts).
+- `psycopg` is installed in the Spark image → we can run `INSERT … ON CONFLICT … RETURNING` inside `foreachBatch` (plain JDBC can't).
+- `landing/`, `checkpoints/`, `jobs/` are bind-mounted from Windows. **Windows bind mounts are slow at listing growing folders** — we must measure what that costs against the 30 s budget, and switch to a Docker volume if needed.
+- There's **no `.gitignore`** in the repo yet → first thing we fix, before `.env` exists.
+
+### 1.3 Real-world design principle we'll follow
+> **Spark's checkpoint is not the source of truth for "already counted". PostgreSQL is.**
+
+`foreachBatch` is *at-least-once*: after a crash, the same batch can run again. A re-upload arrives as *new files*, so Spark's checkpoint can't recognise it either. So every write is made safe **in the database**, with three separate guards:
+1. **Batch sentinel** — `(query_name, batch_id)` claimed in the same transaction → a replayed Spark batch is a no-op.
+2. **Business key** — `event_id` primary key with `ON CONFLICT DO NOTHING` → a re-sent event is never stored twice.
+3. **Scoreboard from what was newly inserted** — `RETURNING` tells us which rows were genuinely new; only those increment the scoreboard.
+
+All three happen in **one transaction**: either everything for a batch commits, or nothing does. This is the same pattern used in production with Kafka, files, or any at-least-once source — which is why the queue swap later is cheap.
+
+---
+
+## 2. Target repository layout
+
+```
+KloudKart-Spark-Streaming/
+├── docker-compose.yml, spark/Dockerfile, event_generator.py, .env.example   (moved up from "resources Module 5B/", content unchanged)
+├── .env                      ← local only, git-ignored, never printed
+├── .gitignore
+├── jobs/                     ← Spark jobs (mounted into the container)
+│   ├── stream_events.py      ← the streaming job
+│   ├── common/               ← parsing + DB write helpers
+│   └── profile_feed.py       ← batch profiler for the diagnosis
+├── sql/                      ← DDL for every table + verification queries
+├── tools/                    ← reconcile.py, freshness_alert.py, load_test.py, simple_poller.py
+├── decisions/                ← ADRs
+├── evidence/                 ← logs, query output, screenshots (proof)
+├── data_findings.md
+├── latency_report.md
+├── runbook.md
+├── postmortem.md
+├── memo_to_nana.md
+└── LAB_PLAN.md               ← this file
+```
+
+---
+
+## 3. Stages
+
+### Stage 0 — Environment & hygiene  *(~30 min)*
+- [x] `.gitignore` (`.env`, `landing/`, `checkpoints/`, `__pycache__`, evidence bulk data)
+- [x] Move compose/generator to repo root so the project runs from one place
+- [x] Create `.env` with a **randomly generated** password (never shown, never committed)
+- [x] `docker compose up -d --build`, verify Spark + PostgreSQL talk to each other
+- [x] Record the machine spec (host CPU/RAM, container limits) in `evidence/environment.md`
+- **Checkpoint:** a Spark one-liner inside the container reads a row from PostgreSQL. `git status` doesn't show `.env`.
+- **Cohort:** `Cohort_1`
+
+### Stage 1 — Data diagnosis → `data_findings.md`  *(rubric: Analyze)*
+- [x] Run the generator for its normal 20 minutes (and once with `--flash-sale`) under your cohort
+- [x] Batch profiler (Spark, explicit all-string schema, raw lines kept) that counts every defect class
+- [x] Measure the normal feed rate in events/second (needed for the load test)
+- [x] Reconcile: `lines in files = header lines + accepted + quarantined (+ duplicates)`, per class
+- [x] Rank by danger to revenue; list the decoys (looks wrong, is fine)
+- **Checkpoint:** one table where every row of the feed is accounted for, top to bottom.
+- **Result:** normal 26.7 ev/s, flash 58.4 ev/s; 31,999 → 31,330 distinct events, all reconciled; 15 findings + 10 decoys in `data_findings.md`. Catalogue seeded (`sql/002_seed_catalogue.sql`).
+
+### Stage 2 — Database design → `sql/`
+- [ ] `shopper_events` (raw, PK `event_id`), `quarantine_events` (raw line + reason), `event_id_conflicts`
+- [ ] `batch_log` (sentinel + per-batch metrics: rows in, inserted, duplicates, quarantined, landed→committed latency)
+- [ ] `file_manifest` (rows seen per file → reconciliation, catches half-read files)
+- [ ] `category_scoreboard_minute` (per minute × category: views, carts, purchases)
+- [ ] Views for Nana's analyst: today's scoreboard, freshness
+- **Checkpoint:** DDL applies cleanly twice (idempotent DDL).
+
+### Stage 3 — Streaming job  *(rubric: Apply, Apply/Create)*
+- [ ] `readStream` on the landing folder (file source, explicit schema, file-landed time from metadata)
+- [ ] Parse with **built-in functions only** (no Python UDFs): normalise types, timestamps, prices, categories
+- [ ] Split valid vs quarantine, keep the original line + reason
+- [ ] Watermark + late-data policy (threshold decided from the data, defended in an ADR)
+- [ ] `foreachBatch` → one PostgreSQL transaction: sentinel → insert events `RETURNING` → scoreboard increment → quarantine → manifest
+- [ ] Trigger interval chosen against the 30 s budget
+- [ ] ADRs: **001 writing to PostgreSQL**, **002 duplicate safety (raw + scoreboard)**, **003 late data**, **004 malformed rows**
+- **Checkpoint:** job runs continuously, picks up files as they land, numbers appear in PostgreSQL.
+
+### Stage 4 — Prove it  *(proof, not claims)*
+- [ ] `tools/reconcile.py`: re-reads the landing folder independently and compares with the database (distinct event_ids, per-category counts, scoreboard = sum of raw)
+- [ ] **Re-upload test**: `--replay` → raw count and scoreboard **unchanged**
+- [ ] **Kill test** (rehearsal for Drill 1): `kill -9` mid-batch, restart, reconcile
+- [ ] Out-of-order / late file test
+- [ ] Measure landed→queryable per batch (p50/p95/max) → `latency_report.md`
+- **Checkpoint:** before/after counts saved in `evidence/`, all equal.
+
+### Stage 5 — Freshness alert  *(rubric: Operations)*
+- [ ] `tools/freshness_alert.py`: checks every N s whether landed→queryable > 30 s (or nothing committed while files are waiting)
+- [ ] Sends **email to Mailpit** on FIRE and on CLEAR; no repeat spam (re-notify interval)
+- [ ] Demo: pause the job → alert fires → resume → alert clears (screenshots of the inbox)
+- [ ] Defend threshold, check interval, repeat behaviour, who responds and their first step
+- **Checkpoint:** two emails in Mailpit (FIRING, RESOLVED) from a real run.
+
+### Stage 6 — Runbook (before the drills!)  → `runbook.md`
+- [ ] Start/stop/check, healthy vs stuck, alert response, Drill 1 recovery, Drill 2 procedure, when a checkpoint may/may not be deleted
+- **Checkpoint:** follow it cold from a clean shell.
+- ⚠️ The drills can happen at any moment, so this stage comes **before** the load test.
+
+### Stage 7 — Load test + "Is Spark justified at this volume?" ADR
+- [ ] `tools/load_test.py`: repeatable steps (today's rate → ×3 → ×3 + flash sale → beyond) recording asked-for rate, achieved rate, landed→queryable per step, CPU/mem
+- [ ] Build and run the **simpler design** (a plain Python poller writing the same tables) to give it a fair hearing
+- [ ] Find the breaking point or name the generator's ceiling
+- [ ] ADR 005 with the verdict and the volume at which the answer flips
+- **Checkpoint:** results table + ADR whose verdict follows from the numbers.
+
+### Stage 8 — Incident drills (instructor-timed) → `postmortem.md`
+- [ ] Drill 1: recover via runbook, reconcile, explain what was in flight
+- [ ] Drill 2: ship the scoreboard change deliberately (new checkpoint, rebuild history from the raw table, prove switch-over)
+- [ ] Blameless post-mortem: timeline from logs, detection time, impact, contributing factors, owned actions
+
+### Stage 9 — Improvement + memo
+- [ ] One improvement (candidate: **live cart-abandonment / conversion alert per category** — exactly what Nana missed in last month's phone-accessories sale)
+- [ ] `memo_to_nana.md`: one page, no tool names, yes/no on re-upload risk, right-sizing answer, what we couldn't verify
+
+### Stage 10 — Stretch: queue swap
+- [ ] Redpanda topic, `--sink kafka`, same job with a different source, `--replay` onto the topic proven safe
+- [ ] ADR 006: offsets, consumer groups, partitions, retention, dated recommendation
+
+### Final — Rubric walk-through
+- [ ] Every rubric row checked against an artefact in the repo; no secrets in git history.
+
+---
+
+## 4. Evidence log
+
+| Requirement / test | Command or method | Expected | Actual | Evidence | Status |
+|---|---|---|---|---|---|
+| Re-upload duplicate-safe | `--replay`, reconcile | counts unchanged | | | Not started |
+| Kill mid-batch | `kill -9`, restart, reconcile | counts exact | | | Not started |
+| Freshness < 30 s | batch_log latency | p95 < 30 s | | | Not started |
+| Alert fire/clear | pause job | 2 emails | | | Not started |

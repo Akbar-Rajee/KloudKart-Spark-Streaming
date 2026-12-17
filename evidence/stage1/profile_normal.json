@@ -1,0 +1,1588 @@
+{
+  "label": "normal",
+  "folder": "/opt/kloudkart/landing/_diag/normal",
+  "files": {
+    "files": 399,
+    "headerless": 11,
+    "extra_column": 2,
+    "physical_lines": 32387,
+    "data_lines": 31999,
+    "first_landed": "2026-12-17 11:02:29.787000",
+    "last_landed": "2026-12-17 11:22:27.113000",
+    "min_rows": 40,
+    "max_rows": 124,
+    "header_lines": 388,
+    "headerless_and_extra": 0,
+    "span_seconds": 1197.326
+  },
+  "rows_per_file": {
+    "events_000005_20261217T110238.csv": 94,
+    "events_000007_20261217T110244.csv": 100,
+    "events_000019_20261217T110320.csv": 111,
+    "events_000021_20261217T110326.csv": 115,
+    "events_000025_20261217T110338.csv": 69,
+    "events_000030_20261217T110353.csv": 78,
+    "events_000034_20261217T110406.csv": 95,
+    "events_000035_20261217T110409.csv": 112,
+    "events_000037_20261217T110415.csv": 111,
+    "events_000045_20261217T110439.csv": 41,
+    "events_000066_20261217T110542.csv": 67,
+    "events_000069_20261217T110551.csv": 106,
+    "events_000075_20261217T110609.csv": 124,
+    "events_000078_20261217T110618.csv": 89,
+    "events_000091_20261217T110657.csv": 72,
+    "events_000098_20261217T110718.csv": 95,
+    "events_000106_20261217T110742.csv": 57,
+    "events_000109_20261217T110751.csv": 103,
+    "events_000113_20261217T110803.csv": 96,
+    "events_000116_20261217T110812.csv": 51,
+    "events_000117_20261217T110815.csv": 52,
+    "events_000133_20261217T110903.csv": 120,
+    "events_000134_20261217T110906.csv": 47,
+    "events_000142_20261217T110930.csv": 63,
+    "events_000146_20261217T110942.csv": 88,
+    "events_000150_20261217T110954.csv": 104,
+    "events_000151_20261217T110957.csv": 100,
+    "events_000154_20261217T111006.csv": 93,
+    "events_000155_20261217T111009.csv": 124,
+    "events_000156_20261217T111012.csv": 108,
+    "events_000161_20261217T111027.csv": 75,
+    "events_000162_20261217T111030.csv": 73,
+    "events_000173_20261217T111104.csv": 55,
+    "events_000175_20261217T111110.csv": 74,
+    "events_000176_20261217T111113.csv": 91,
+    "events_000180_20261217T111125.csv": 79,
+    "events_000183_20261217T111134.csv": 82,
+    "events_000189_20261217T111152.csv": 93,
+    "events_000196_20261217T111213.csv": 79,
+    "events_000207_20261217T111246.csv": 77,
+    "events_000223_20261217T111334.csv": 64,
+    "events_000228_20261217T111349.csv": 97,
+    "events_000229_20261217T111352.csv": 83,
+    "events_000231_20261217T111358.csv": 115,
+    "events_000233_20261217T111404.csv": 114,
+    "events_000237_20261217T111416.csv": 117,
+    "events_000245_20261217T111440.csv": 43,
+    "events_000246_20261217T111443.csv": 74,
+    "events_000252_20261217T111501.csv": 73,
+    "events_000254_20261217T111507.csv": 63,
+    "events_000255_20261217T111510.csv": 113,
+    "events_000256_20261217T111513.csv": 48,
+    "events_000262_20261217T111531.csv": 116,
+    "events_000263_20261217T111534.csv": 92,
+    "events_000264_20261217T111537.csv": 103,
+    "events_000271_20261217T111558.csv": 114,
+    "events_000272_20261217T111601.csv": 57,
+    "events_000273_20261217T111604.csv": 51,
+    "events_000275_20261217T111610.csv": 121,
+    "events_000277_20261217T111616.csv": 84,
+    "events_000281_20261217T111628.csv": 78,
+    "events_000282_20261217T111632.csv": 120,
+    "events_000285_20261217T111641.csv": 49,
+    "events_000286_20261217T111644.csv": 90,
+    "events_000292_20261217T111702.csv": 90,
+    "events_000294_20261217T111708.csv": 81,
+    "events_000295_20261217T111711.csv": 96,
+    "events_000302_20261217T111732.csv": 105,
+    "events_000306_20261217T111744.csv": 78,
+    "events_000309_20261217T111753.csv": 59,
+    "events_000311_20261217T111759.csv": 56,
+    "events_000316_20261217T111814.csv": 65,
+    "events_000320_20261217T111826.csv": 111,
+    "events_000325_20261217T111841.csv": 86,
+    "events_000332_20261217T111902.csv": 73,
+    "events_000333_20261217T111905.csv": 123,
+    "events_000334_20261217T111908.csv": 97,
+    "events_000340_20261217T111926.csv": 63,
+    "events_000344_20261217T111938.csv": 49,
+    "events_000353_20261217T112005.csv": 81,
+    "events_000355_20261217T112011.csv": 99,
+    "events_000361_20261217T112029.csv": 81,
+    "events_000362_20261217T112032.csv": 87,
+    "events_000366_20261217T112044.csv": 110,
+    "events_000372_20261217T112102.csv": 80,
+    "events_000377_20261217T112117.csv": 117,
+    "events_000378_20261217T112120.csv": 43,
+    "events_000379_20261217T112123.csv": 40,
+    "events_000382_20261217T112132.csv": 90,
+    "events_000383_20261217T112135.csv": 57,
+    "events_000387_20261217T112147.csv": 114,
+    "events_000390_20261217T112156.csv": 119,
+    "events_000009_20261217T110250.csv": 75,
+    "events_000010_20261217T110253.csv": 75,
+    "events_000011_20261217T110256.csv": 76,
+    "events_000012_20261217T110259.csv": 76,
+    "events_000014_20261217T110305.csv": 89,
+    "events_000020_20261217T110323.csv": 43,
+    "events_000023_20261217T110332.csv": 42,
+    "events_000028_20261217T110347.csv": 61,
+    "events_000038_20261217T110418.csv": 78,
+    "events_000039_20261217T110421.csv": 62,
+    "events_000042_20261217T110430.csv": 74,
+    "events_000054_20261217T110506.csv": 46,
+    "events_000055_20261217T110509.csv": 83,
+    "events_000060_20261217T110524.csv": 58,
+    "events_000067_20261217T110545.csv": 61,
+    "events_000071_20261217T110557.csv": 46,
+    "events_000072_20261217T110600.csv": 49,
+    "events_000076_20261217T110612.csv": 64,
+    "events_000077_20261217T110615.csv": 83,
+    "events_000080_20261217T110624.csv": 51,
+    "events_000086_20261217T110642.csv": 80,
+    "events_000088_20261217T110648.csv": 71,
+    "events_000089_20261217T110651.csv": 112,
+    "events_000095_20261217T110709.csv": 56,
+    "events_000097_20261217T110715.csv": 105,
+    "events_000099_20261217T110721.csv": 63,
+    "events_000101_20261217T110727.csv": 59,
+    "events_000105_20261217T110739.csv": 88,
+    "events_000107_20261217T110745.csv": 82,
+    "events_000114_20261217T110806.csv": 92,
+    "events_000115_20261217T110809.csv": 52,
+    "events_000118_20261217T110818.csv": 104,
+    "events_000122_20261217T110830.csv": 66,
+    "events_000123_20261217T110833.csv": 80,
+    "events_000126_20261217T110842.csv": 106,
+    "events_000128_20261217T110848.csv": 48,
+    "events_000129_20261217T110851.csv": 99,
+    "events_000135_20261217T110909.csv": 84,
+    "events_000136_20261217T110912.csv": 77,
+    "events_000138_20261217T110918.csv": 89,
+    "events_000139_20261217T110921.csv": 117,
+    "events_000140_20261217T110924.csv": 62,
+    "events_000144_20261217T110936.csv": 84,
+    "events_000157_20261217T111015.csv": 63,
+    "events_000158_20261217T111018.csv": 89,
+    "events_000159_20261217T111021.csv": 54,
+    "events_000160_20261217T111024.csv": 92,
+    "events_000163_20261217T111033.csv": 83,
+    "events_000164_20261217T111036.csv": 55,
+    "events_000167_20261217T111045.csv": 66,
+    "events_000169_20261217T111051.csv": 75,
+    "events_000171_20261217T111057.csv": 89,
+    "events_000172_20261217T111101.csv": 94,
+    "events_000178_20261217T111119.csv": 103,
+    "events_000192_20261217T111201.csv": 68,
+    "events_000197_20261217T111216.csv": 66,
+    "events_000198_20261217T111219.csv": 43,
+    "events_000206_20261217T111243.csv": 50,
+    "events_000211_20261217T111258.csv": 107,
+    "events_000215_20261217T111310.csv": 98,
+    "events_000218_20261217T111319.csv": 67,
+    "events_000230_20261217T111355.csv": 49,
+    "events_000236_20261217T111413.csv": 69,
+    "events_000239_20261217T111422.csv": 111,
+    "events_000243_20261217T111434.csv": 88,
+    "events_000247_20261217T111446.csv": 69,
+    "events_000251_20261217T111458.csv": 109,
+    "events_000253_20261217T111504.csv": 69,
+    "events_000260_20261217T111525.csv": 114,
+    "events_000266_20261217T111543.csv": 50,
+    "events_000267_20261217T111546.csv": 94,
+    "events_000274_20261217T111607.csv": 62,
+    "events_000290_20261217T111656.csv": 51,
+    "events_000291_20261217T111659.csv": 59,
+    "events_000296_20261217T111714.csv": 98,
+    "events_000319_20261217T111823.csv": 101,
+    "events_000326_20261217T111844.csv": 107,
+    "events_000327_20261217T111847.csv": 96,
+    "events_000328_20261217T111850.csv": 50,
+    "events_000329_20261217T111853.csv": 42,
+    "events_000330_20261217T111856.csv": 57,
+    "events_000335_20261217T111911.csv": 93,
+    "events_000339_20261217T111923.csv": 46,
+    "events_000341_20261217T111929.csv": 98,
+    "events_000347_20261217T111947.csv": 97,
+    "events_000354_20261217T112008.csv": 81,
+    "events_000360_20261217T112026.csv": 56,
+    "events_000363_20261217T112035.csv": 108,
+    "events_000368_20261217T112050.csv": 100,
+    "events_000371_20261217T112059.csv": 108,
+    "events_000380_20261217T112126.csv": 104,
+    "events_000381_20261217T112129.csv": 83,
+    "events_000396_20261217T112215.csv": 55,
+    "events_000399_20261217T112224.csv": 53,
+    "events_000003_20261217T110232.csv": 88,
+    "events_000008_20261217T110247.csv": 50,
+    "events_000016_20261217T110311.csv": 83,
+    "events_000017_20261217T110314.csv": 48,
+    "events_000027_20261217T110344.csv": 99,
+    "events_000040_20261217T110424.csv": 115,
+    "events_000041_20261217T110427.csv": 98,
+    "events_000044_20261217T110436.csv": 105,
+    "events_000046_20261217T110442.csv": 88,
+    "events_000047_20261217T110445.csv": 46,
+    "events_000048_20261217T110448.csv": 49,
+    "events_000051_20261217T110457.csv": 114,
+    "events_000052_20261217T110500.csv": 64,
+    "events_000053_20261217T110503.csv": 65,
+    "events_000056_20261217T110512.csv": 62,
+    "events_000057_20261217T110515.csv": 42,
+    "events_000058_20261217T110518.csv": 79,
+    "events_000059_20261217T110521.csv": 97,
+    "events_000061_20261217T110527.csv": 99,
+    "events_000062_20261217T110530.csv": 54,
+    "events_000063_20261217T110533.csv": 67,
+    "events_000065_20261217T110539.csv": 104,
+    "events_000068_20261217T110548.csv": 59,
+    "events_000074_20261217T110606.csv": 89,
+    "events_000081_20261217T110627.csv": 85,
+    "events_000082_20261217T110630.csv": 111,
+    "events_000083_20261217T110633.csv": 53,
+    "events_000084_20261217T110636.csv": 64,
+    "events_000087_20261217T110645.csv": 41,
+    "events_000090_20261217T110654.csv": 73,
+    "events_000093_20261217T110703.csv": 45,
+    "events_000094_20261217T110706.csv": 75,
+    "events_000096_20261217T110712.csv": 119,
+    "events_000102_20261217T110730.csv": 56,
+    "events_000103_20261217T110733.csv": 55,
+    "events_000108_20261217T110748.csv": 84,
+    "events_000112_20261217T110800.csv": 79,
+    "events_000119_20261217T110821.csv": 88,
+    "events_000120_20261217T110824.csv": 50,
+    "events_000124_20261217T110836.csv": 49,
+    "events_000127_20261217T110845.csv": 88,
+    "events_000130_20261217T110854.csv": 73,
+    "events_000132_20261217T110900.csv": 92,
+    "events_000141_20261217T110927.csv": 63,
+    "events_000145_20261217T110939.csv": 82,
+    "events_000147_20261217T110945.csv": 52,
+    "events_000148_20261217T110948.csv": 72,
+    "events_000152_20261217T111000.csv": 70,
+    "events_000153_20261217T111003.csv": 86,
+    "events_000182_20261217T111131.csv": 69,
+    "events_000185_20261217T111140.csv": 77,
+    "events_000191_20261217T111158.csv": 69,
+    "events_000199_20261217T111222.csv": 74,
+    "events_000203_20261217T111234.csv": 86,
+    "events_000204_20261217T111237.csv": 84,
+    "events_000208_20261217T111249.csv": 94,
+    "events_000209_20261217T111252.csv": 46,
+    "events_000210_20261217T111255.csv": 122,
+    "events_000213_20261217T111304.csv": 122,
+    "events_000217_20261217T111316.csv": 90,
+    "events_000219_20261217T111322.csv": 70,
+    "events_000220_20261217T111325.csv": 42,
+    "events_000222_20261217T111331.csv": 60,
+    "events_000235_20261217T111410.csv": 118,
+    "events_000238_20261217T111419.csv": 77,
+    "events_000244_20261217T111437.csv": 67,
+    "events_000250_20261217T111455.csv": 55,
+    "events_000257_20261217T111516.csv": 72,
+    "events_000258_20261217T111519.csv": 119,
+    "events_000268_20261217T111549.csv": 112,
+    "events_000269_20261217T111552.csv": 119,
+    "events_000270_20261217T111555.csv": 114,
+    "events_000278_20261217T111619.csv": 107,
+    "events_000280_20261217T111625.csv": 114,
+    "events_000283_20261217T111635.csv": 56,
+    "events_000287_20261217T111647.csv": 82,
+    "events_000288_20261217T111650.csv": 48,
+    "events_000289_20261217T111653.csv": 109,
+    "events_000293_20261217T111705.csv": 89,
+    "events_000297_20261217T111717.csv": 103,
+    "events_000301_20261217T111729.csv": 66,
+    "events_000304_20261217T111738.csv": 61,
+    "events_000307_20261217T111747.csv": 76,
+    "events_000315_20261217T111811.csv": 51,
+    "events_000321_20261217T111829.csv": 70,
+    "events_000324_20261217T111838.csv": 52,
+    "events_000331_20261217T111859.csv": 43,
+    "events_000336_20261217T111914.csv": 45,
+    "events_000338_20261217T111920.csv": 42,
+    "events_000345_20261217T111941.csv": 72,
+    "events_000348_20261217T111950.csv": 80,
+    "events_000350_20261217T111956.csv": 101,
+    "events_000352_20261217T112002.csv": 58,
+    "events_000364_20261217T112038.csv": 87,
+    "events_000367_20261217T112047.csv": 43,
+    "events_000375_20261217T112111.csv": 116,
+    "events_000385_20261217T112141.csv": 115,
+    "events_000386_20261217T112144.csv": 64,
+    "events_000389_20261217T112153.csv": 64,
+    "events_000392_20261217T112203.csv": 48,
+    "events_000394_20261217T112209.csv": 83,
+    "events_000398_20261217T112221.csv": 66,
+    "events_000400_20261217T112227.csv": 74,
+    "events_000002_20261217T110229.csv": 92,
+    "events_000004_20261217T110235.csv": 90,
+    "events_000006_20261217T110241.csv": 59,
+    "events_000013_20261217T110302.csv": 113,
+    "events_000015_20261217T110308.csv": 77,
+    "events_000018_20261217T110317.csv": 91,
+    "events_000022_20261217T110329.csv": 65,
+    "events_000024_20261217T110335.csv": 66,
+    "events_000026_20261217T110341.csv": 94,
+    "events_000029_20261217T110350.csv": 111,
+    "events_000031_20261217T110356.csv": 99,
+    "events_000032_20261217T110400.csv": 52,
+    "events_000033_20261217T110403.csv": 102,
+    "events_000036_20261217T110412.csv": 94,
+    "events_000043_20261217T110433.csv": 106,
+    "events_000049_20261217T110451.csv": 82,
+    "events_000050_20261217T110454.csv": 71,
+    "events_000064_20261217T110536.csv": 115,
+    "events_000070_20261217T110554.csv": 100,
+    "events_000073_20261217T110603.csv": 102,
+    "events_000079_20261217T110621.csv": 100,
+    "events_000085_20261217T110639.csv": 90,
+    "events_000092_20261217T110700.csv": 91,
+    "events_000100_20261217T110724.csv": 86,
+    "events_000104_20261217T110736.csv": 76,
+    "events_000110_20261217T110754.csv": 57,
+    "events_000111_20261217T110757.csv": 54,
+    "events_000121_20261217T110827.csv": 60,
+    "events_000125_20261217T110839.csv": 41,
+    "events_000131_20261217T110857.csv": 95,
+    "events_000137_20261217T110915.csv": 96,
+    "events_000143_20261217T110933.csv": 103,
+    "events_000149_20261217T110951.csv": 109,
+    "events_000165_20261217T111039.csv": 62,
+    "events_000166_20261217T111042.csv": 115,
+    "events_000168_20261217T111048.csv": 89,
+    "events_000170_20261217T111054.csv": 113,
+    "events_000174_20261217T111107.csv": 96,
+    "events_000177_20261217T111116.csv": 116,
+    "events_000179_20261217T111122.csv": 103,
+    "events_000181_20261217T111128.csv": 50,
+    "events_000184_20261217T111137.csv": 82,
+    "events_000186_20261217T111143.csv": 116,
+    "events_000187_20261217T111146.csv": 74,
+    "events_000188_20261217T111149.csv": 93,
+    "events_000190_20261217T111155.csv": 78,
+    "events_000193_20261217T111204.csv": 70,
+    "events_000194_20261217T111207.csv": 85,
+    "events_000195_20261217T111210.csv": 113,
+    "events_000200_20261217T111225.csv": 100,
+    "events_000201_20261217T111228.csv": 88,
+    "events_000202_20261217T111231.csv": 73,
+    "events_000205_20261217T111240.csv": 113,
+    "events_000212_20261217T111301.csv": 98,
+    "events_000214_20261217T111307.csv": 70,
+    "events_000216_20261217T111313.csv": 120,
+    "events_000221_20261217T111328.csv": 111,
+    "events_000224_20261217T111337.csv": 85,
+    "events_000225_20261217T111340.csv": 51,
+    "events_000226_20261217T111343.csv": 69,
+    "events_000227_20261217T111346.csv": 63,
+    "events_000232_20261217T111401.csv": 104,
+    "events_000234_20261217T111407.csv": 44,
+    "events_000240_20261217T111425.csv": 105,
+    "events_000241_20261217T111428.csv": 50,
+    "events_000242_20261217T111431.csv": 53,
+    "events_000248_20261217T111449.csv": 92,
+    "events_000249_20261217T111452.csv": 84,
+    "events_000259_20261217T111522.csv": 86,
+    "events_000261_20261217T111528.csv": 64,
+    "events_000265_20261217T111540.csv": 107,
+    "events_000276_20261217T111613.csv": 65,
+    "events_000279_20261217T111622.csv": 50,
+    "events_000284_20261217T111638.csv": 59,
+    "events_000298_20261217T111720.csv": 99,
+    "events_000299_20261217T111723.csv": 77,
+    "events_000300_20261217T111726.csv": 102,
+    "events_000303_20261217T111735.csv": 71,
+    "events_000305_20261217T111741.csv": 69,
+    "events_000308_20261217T111750.csv": 88,
+    "events_000310_20261217T111756.csv": 51,
+    "events_000312_20261217T111802.csv": 107,
+    "events_000313_20261217T111805.csv": 99,
+    "events_000314_20261217T111808.csv": 98,
+    "events_000317_20261217T111817.csv": 88,
+    "events_000318_20261217T111820.csv": 42,
+    "events_000322_20261217T111832.csv": 49,
+    "events_000323_20261217T111835.csv": 97,
+    "events_000337_20261217T111917.csv": 41,
+    "events_000342_20261217T111932.csv": 119,
+    "events_000343_20261217T111935.csv": 101,
+    "events_000346_20261217T111944.csv": 85,
+    "events_000349_20261217T111953.csv": 63,
+    "events_000351_20261217T111959.csv": 67,
+    "events_000356_20261217T112014.csv": 41,
+    "events_000357_20261217T112017.csv": 85,
+    "events_000358_20261217T112020.csv": 81,
+    "events_000359_20261217T112023.csv": 73,
+    "events_000365_20261217T112041.csv": 63,
+    "events_000369_20261217T112053.csv": 87,
+    "events_000370_20261217T112056.csv": 61,
+    "events_000373_20261217T112105.csv": 66,
+    "events_000374_20261217T112108.csv": 45,
+    "events_000376_20261217T112114.csv": 43,
+    "events_000384_20261217T112138.csv": 98,
+    "events_000388_20261217T112150.csv": 103,
+    "events_000391_20261217T112159.csv": 62,
+    "events_000393_20261217T112206.csv": 61,
+    "events_000395_20261217T112212.csv": 51,
+    "events_000397_20261217T112218.csv": 107
+  },
+  "reconciliation": {
+    "physical_lines": 32387,
+    "header_lines": 388,
+    "data_lines": 31999,
+    "quarantined": 319,
+    "valid_rows": 31680,
+    "distinct_valid_event_ids": 31330,
+    "duplicate_valid_rows": 350
+  },
+  "quarantine_by_reason": {
+    "truncated_row": 70,
+    "invalid_event_time": 103,
+    "invalid_quantity": 146
+  },
+  "quarantine_samples": {
+    "invalid_event_time": [
+      "e-d0767d75dbf97,not_a_date,s-109979bedc,,9014,Appliances,view,1,2030.33,GHS,android,Takoradi",
+      "e-62c0f695b0d74,2026-13-45 99:99:99,s-449fe17727,c-174841,9025,Groceries,view,1,249.42,GHS,android,Lagos",
+      "e-98a10fc999ec0,not_a_date,s-e9585fa70d,c-151505,9012,Appliances,view,1,4347.88,GHS,android,Sunyani",
+      "e-496ada8f67e10,,s-c0bc8c53b0,c-159295,9009,Appliances,product_view,1,4605.34,GHS,android,Takoradi"
+    ],
+    "invalid_quantity": [
+      "e-f5359c12ddb12,2026-12-17 11:02:15,s-c352cd79ec,,9025,Groceries,PAGE_VIEW,-2,249.42,GHS,desktop,Accra",
+      "e-9c67082f81d57,2026-12-17 11:02:30,s-55f5fe8f3e,,9024,Groceries,view,-1,69.99,GHS,ios,Tamale",
+      "e-852cd5347f219,2026-12-17 11:02:26,s-25f1523c5e,,9015,Fashion,cart_add,0,93.68,GHS,android,Cape Coast",
+      "e-6a7ee9ecdaa03,2026-12-17 11:02:51,s-c65ede722d,c-148564,9007,Phones and Accessories,Purchase,-1,660.19,GHS,android,Accra"
+    ],
+    "truncated_row": [
+      "e-03e1a9b5b8a9c,2026-12-17 11:02:26,s-08ff9d5c47,c-197872,9018,Fashion",
+      "e-ab925288e5423,2026-12-17 11:02:28,s-249e8578b4,c-158581,9001,Phones and Accessories,View,1",
+      "e-76ff6098e1fa4,2026-12-17 11:03:36,s-1b508af35e,c-156523,9026,Groceries,View,1,262.09,GHS,mobile_web",
+      "e-50f5c623bbdfe,2026-12-17 11:03:29,s-c0ccfb8122,c-126965,9014"
+    ]
+  },
+  "truncated_lengths": {
+    "5/12": 7,
+    "6/12": 9,
+    "11/12": 8,
+    "4/12": 12,
+    "10/12": 8,
+    "4/13": 1,
+    "8/12": 10,
+    "9/12": 9,
+    "7/12": 6
+  },
+  "rows_lost_if_header_true": 11,
+  "time_formats": {
+    "ISO-8601 +00:00": 4121,
+    "epoch millis": 1785,
+    "yyyy-MM-dd HH:mm:ss": 25294,
+    "dd/MM/yyyy HH:mm": 480
+  },
+  "event_type_spellings": [
+    {
+      "event_type_raw": "add_to_cart",
+      "event_type": "add_to_cart",
+      "n": 2451
+    },
+    {
+      "event_type_raw": "cart_add",
+      "event_type": "add_to_cart",
+      "n": 833
+    },
+    {
+      "event_type_raw": "AddToCart",
+      "event_type": "add_to_cart",
+      "n": 826
+    },
+    {
+      "event_type_raw": "purchase",
+      "event_type": "purchase",
+      "n": 471
+    },
+    {
+      "event_type_raw": "PURCHASE",
+      "event_type": "purchase",
+      "n": 160
+    },
+    {
+      "event_type_raw": "Purchase",
+      "event_type": "purchase",
+      "n": 157
+    },
+    {
+      "event_type_raw": "checkout",
+      "event_type": "purchase",
+      "n": 155
+    },
+    {
+      "event_type_raw": "view",
+      "event_type": "view",
+      "n": 13254
+    },
+    {
+      "event_type_raw": "product_view",
+      "event_type": "view",
+      "n": 4489
+    },
+    {
+      "event_type_raw": "View",
+      "event_type": "view",
+      "n": 4454
+    },
+    {
+      "event_type_raw": "PAGE_VIEW",
+      "event_type": "view",
+      "n": 4430
+    }
+  ],
+  "category_spellings": [
+    {
+      "category_raw": "Appliances",
+      "category": "Appliances",
+      "n": 7200
+    },
+    {
+      "category_raw": "PHONES AND ACCESSORIES",
+      "category": "Appliances",
+      "n": 11
+    },
+    {
+      "category_raw": "Phones and accessories",
+      "category": "Appliances",
+      "n": 11
+    },
+    {
+      "category_raw": "phones & accessories",
+      "category": "Appliances",
+      "n": 10
+    },
+    {
+      "category_raw": "fashion",
+      "category": "Appliances",
+      "n": 10
+    },
+    {
+      "category_raw": "Groceries ",
+      "category": "Appliances",
+      "n": 9
+    },
+    {
+      "category_raw": "Fashion",
+      "category": "Fashion",
+      "n": 7184
+    },
+    {
+      "category_raw": "fashion",
+      "category": "Fashion",
+      "n": 8
+    },
+    {
+      "category_raw": "PHONES AND ACCESSORIES",
+      "category": "Fashion",
+      "n": 8
+    },
+    {
+      "category_raw": "Phones and accessories",
+      "category": "Fashion",
+      "n": 6
+    },
+    {
+      "category_raw": "phones & accessories",
+      "category": "Fashion",
+      "n": 5
+    },
+    {
+      "category_raw": "Groceries ",
+      "category": "Fashion",
+      "n": 4
+    },
+    {
+      "category_raw": "Groceries",
+      "category": "Groceries",
+      "n": 7337
+    },
+    {
+      "category_raw": "fashion",
+      "category": "Groceries",
+      "n": 10
+    },
+    {
+      "category_raw": "phones & accessories",
+      "category": "Groceries",
+      "n": 9
+    },
+    {
+      "category_raw": "Groceries ",
+      "category": "Groceries",
+      "n": 9
+    },
+    {
+      "category_raw": "Phones and accessories",
+      "category": "Groceries",
+      "n": 7
+    },
+    {
+      "category_raw": "PHONES AND ACCESSORIES",
+      "category": "Groceries",
+      "n": 5
+    },
+    {
+      "category_raw": "Phones and Accessories",
+      "category": "Phones and Accessories",
+      "n": 9784
+    },
+    {
+      "category_raw": "phones & accessories",
+      "category": "Phones and Accessories",
+      "n": 16
+    },
+    {
+      "category_raw": "Phones and accessories",
+      "category": "Phones and Accessories",
+      "n": 12
+    },
+    {
+      "category_raw": "fashion",
+      "category": "Phones and Accessories",
+      "n": 11
+    },
+    {
+      "category_raw": "Groceries ",
+      "category": "Phones and Accessories",
+      "n": 8
+    },
+    {
+      "category_raw": "PHONES AND ACCESSORIES",
+      "category": "Phones and Accessories",
+      "n": 6
+    }
+  ],
+  "price_status": {
+    "ok": 31126,
+    "corrupt_text": 72,
+    "missing": 128,
+    "pesewas_converted": 354
+  },
+  "price_status_by_type": [
+    {
+      "price_status": "corrupt_text",
+      "event_type": "add_to_cart",
+      "n": 10
+    },
+    {
+      "price_status": "corrupt_text",
+      "event_type": "purchase",
+      "n": 2
+    },
+    {
+      "price_status": "corrupt_text",
+      "event_type": "view",
+      "n": 60
+    },
+    {
+      "price_status": "missing",
+      "event_type": "add_to_cart",
+      "n": 13
+    },
+    {
+      "price_status": "missing",
+      "event_type": "purchase",
+      "n": 5
+    },
+    {
+      "price_status": "missing",
+      "event_type": "view",
+      "n": 110
+    },
+    {
+      "price_status": "pesewas_converted",
+      "event_type": "add_to_cart",
+      "n": 49
+    },
+    {
+      "price_status": "pesewas_converted",
+      "event_type": "purchase",
+      "n": 12
+    },
+    {
+      "price_status": "pesewas_converted",
+      "event_type": "view",
+      "n": 293
+    }
+  ],
+  "price_raw_samples": [
+    {
+      "price_status": "corrupt_text",
+      "unit_price_raw": "GHS 240.00",
+      "n": 39
+    },
+    {
+      "price_status": "corrupt_text",
+      "unit_price_raw": "1,240.00",
+      "n": 33
+    },
+    {
+      "price_status": "missing",
+      "unit_price_raw": "null",
+      "n": 46
+    },
+    {
+      "price_status": "missing",
+      "unit_price_raw": "N/A",
+      "n": 42
+    },
+    {
+      "price_status": "missing",
+      "unit_price_raw": null,
+      "n": 40
+    }
+  ],
+  "currency": {
+    "GHS": 31586,
+    "GHp": 359,
+    "None": 54
+  },
+  "quantity": {
+    "2": 810,
+    "5": 103,
+    "1": 30402,
+    "3": 365
+  },
+  "quantity_by_type": [
+    {
+      "event_type": "add_to_cart",
+      "quantity": 1,
+      "n": 3064
+    },
+    {
+      "event_type": "add_to_cart",
+      "quantity": 2,
+      "n": 663
+    },
+    {
+      "event_type": "add_to_cart",
+      "quantity": 3,
+      "n": 302
+    },
+    {
+      "event_type": "add_to_cart",
+      "quantity": 5,
+      "n": 81
+    },
+    {
+      "event_type": "purchase",
+      "quantity": 1,
+      "n": 711
+    },
+    {
+      "event_type": "purchase",
+      "quantity": 2,
+      "n": 147
+    },
+    {
+      "event_type": "purchase",
+      "quantity": 3,
+      "n": 63
+    },
+    {
+      "event_type": "purchase",
+      "quantity": 5,
+      "n": 22
+    },
+    {
+      "event_type": "view",
+      "quantity": 1,
+      "n": 26627
+    }
+  ],
+  "products": {
+    "missing_product_id": 146,
+    "derived_catalogue": [
+      {
+        "product_id": 9001,
+        "n_rows": 1293,
+        "n_categories": 1,
+        "catalogue_category": "Phones and Accessories",
+        "n_prices": 1,
+        "list_price_ghs": "341.50"
+      },
+      {
+        "product_id": 9002,
+        "n_rows": 1214,
+        "n_categories": 1,
+        "catalogue_category": "Phones and Accessories",
+        "n_prices": 1,
+        "list_price_ghs": "2640.96"
+      },
+      {
+        "product_id": 9003,
+        "n_rows": 1182,
+        "n_categories": 1,
+        "catalogue_category": "Phones and Accessories",
+        "n_prices": 1,
+        "list_price_ghs": "963.11"
+      },
+      {
+        "product_id": 9004,
+        "n_rows": 1153,
+        "n_categories": 1,
+        "catalogue_category": "Phones and Accessories",
+        "n_prices": 1,
+        "list_price_ghs": "1061.63"
+      },
+      {
+        "product_id": 9005,
+        "n_rows": 1249,
+        "n_categories": 1,
+        "catalogue_category": "Phones and Accessories",
+        "n_prices": 1,
+        "list_price_ghs": "631.46"
+      },
+      {
+        "product_id": 9006,
+        "n_rows": 1168,
+        "n_categories": 1,
+        "catalogue_category": "Phones and Accessories",
+        "n_prices": 1,
+        "list_price_ghs": "2234.41"
+      },
+      {
+        "product_id": 9007,
+        "n_rows": 1201,
+        "n_categories": 1,
+        "catalogue_category": "Phones and Accessories",
+        "n_prices": 1,
+        "list_price_ghs": "660.19"
+      },
+      {
+        "product_id": 9008,
+        "n_rows": 1261,
+        "n_categories": 1,
+        "catalogue_category": "Phones and Accessories",
+        "n_prices": 1,
+        "list_price_ghs": "2557.80"
+      },
+      {
+        "product_id": 9009,
+        "n_rows": 1158,
+        "n_categories": 1,
+        "catalogue_category": "Appliances",
+        "n_prices": 1,
+        "list_price_ghs": "4605.34"
+      },
+      {
+        "product_id": 9010,
+        "n_rows": 1272,
+        "n_categories": 1,
+        "catalogue_category": "Appliances",
+        "n_prices": 1,
+        "list_price_ghs": "4686.22"
+      },
+      {
+        "product_id": 9011,
+        "n_rows": 1115,
+        "n_categories": 1,
+        "catalogue_category": "Appliances",
+        "n_prices": 1,
+        "list_price_ghs": "5747.28"
+      },
+      {
+        "product_id": 9012,
+        "n_rows": 1158,
+        "n_categories": 1,
+        "catalogue_category": "Appliances",
+        "n_prices": 1,
+        "list_price_ghs": "4347.88"
+      },
+      {
+        "product_id": 9013,
+        "n_rows": 1212,
+        "n_categories": 1,
+        "catalogue_category": "Appliances",
+        "n_prices": 1,
+        "list_price_ghs": "6318.49"
+      },
+      {
+        "product_id": 9014,
+        "n_rows": 1230,
+        "n_categories": 1,
+        "catalogue_category": "Appliances",
+        "n_prices": 1,
+        "list_price_ghs": "2030.33"
+      },
+      {
+        "product_id": 9015,
+        "n_rows": 1247,
+        "n_categories": 1,
+        "catalogue_category": "Fashion",
+        "n_prices": 1,
+        "list_price_ghs": "93.68"
+      },
+      {
+        "product_id": 9016,
+        "n_rows": 1195,
+        "n_categories": 1,
+        "catalogue_category": "Fashion",
+        "n_prices": 1,
+        "list_price_ghs": "93.07"
+      },
+      {
+        "product_id": 9017,
+        "n_rows": 1198,
+        "n_categories": 1,
+        "catalogue_category": "Fashion",
+        "n_prices": 1,
+        "list_price_ghs": "208.11"
+      },
+      {
+        "product_id": 9018,
+        "n_rows": 1156,
+        "n_categories": 1,
+        "catalogue_category": "Fashion",
+        "n_prices": 1,
+        "list_price_ghs": "104.91"
+      },
+      {
+        "product_id": 9019,
+        "n_rows": 1241,
+        "n_categories": 1,
+        "catalogue_category": "Fashion",
+        "n_prices": 1,
+        "list_price_ghs": "54.37"
+      },
+      {
+        "product_id": 9020,
+        "n_rows": 1091,
+        "n_categories": 1,
+        "catalogue_category": "Fashion",
+        "n_prices": 1,
+        "list_price_ghs": "450.84"
+      },
+      {
+        "product_id": 9021,
+        "n_rows": 1324,
+        "n_categories": 1,
+        "catalogue_category": "Groceries",
+        "n_prices": 1,
+        "list_price_ghs": "180.60"
+      },
+      {
+        "product_id": 9022,
+        "n_rows": 1132,
+        "n_categories": 1,
+        "catalogue_category": "Groceries",
+        "n_prices": 1,
+        "list_price_ghs": "21.73"
+      },
+      {
+        "product_id": 9023,
+        "n_rows": 1247,
+        "n_categories": 1,
+        "catalogue_category": "Groceries",
+        "n_prices": 1,
+        "list_price_ghs": "177.18"
+      },
+      {
+        "product_id": 9024,
+        "n_rows": 1138,
+        "n_categories": 1,
+        "catalogue_category": "Groceries",
+        "n_prices": 1,
+        "list_price_ghs": "69.99"
+      },
+      {
+        "product_id": 9025,
+        "n_rows": 1205,
+        "n_categories": 1,
+        "catalogue_category": "Groceries",
+        "n_prices": 1,
+        "list_price_ghs": "249.42"
+      },
+      {
+        "product_id": 9026,
+        "n_rows": 1228,
+        "n_categories": 1,
+        "catalogue_category": "Groceries",
+        "n_prices": 1,
+        "list_price_ghs": "262.09"
+      }
+    ],
+    "derived_catalogue_rare_ids": 91,
+    "after_fix_prices_per_product": [
+      {
+        "product_id": 9001,
+        "n": 1301,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9002,
+        "n": 1217,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9003,
+        "n": 1189,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9004,
+        "n": 1160,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9005,
+        "n": 1256,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9006,
+        "n": 1174,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9007,
+        "n": 1206,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9008,
+        "n": 1271,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9009,
+        "n": 1169,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9010,
+        "n": 1281,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9011,
+        "n": 1121,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9012,
+        "n": 1169,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9013,
+        "n": 1217,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9014,
+        "n": 1239,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9015,
+        "n": 1252,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9016,
+        "n": 1199,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9017,
+        "n": 1203,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9018,
+        "n": 1161,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9019,
+        "n": 1247,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9020,
+        "n": 1097,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9021,
+        "n": 1335,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9022,
+        "n": 1140,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9023,
+        "n": 1250,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9024,
+        "n": 1142,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9025,
+        "n": 1211,
+        "n_categories": 1,
+        "n_prices": 1
+      },
+      {
+        "product_id": 9026,
+        "n": 1236,
+        "n_categories": 1,
+        "n_prices": 1
+      }
+    ],
+    "out_of_catalogue_rows": 91,
+    "out_of_catalogue_distinct_ids": 91
+  },
+  "category_labels": {
+    "rows_canonical_spelling": 31505,
+    "rows_canonical_spelling_but_wrong": 0,
+    "rows_variant_spelling": 175,
+    "rows_variant_spelling_wrong_category": 124,
+    "category_source": {
+      "catalogue": 31443,
+      "label": 237
+    }
+  },
+  "missing_session_id": 130,
+  "missing_customer_id": 13591,
+  "cities": {
+    "Tamale": 2905,
+    "Tema": 3007,
+    "Sunyani": 3518,
+    "Accra": 6277,
+    "Takoradi": 3166,
+    "Kumasi": 3267,
+    "Cape Coast": 3065,
+    "Lagos": 3408,
+    "Ho": 3067
+  },
+  "devices": {
+    "ios": 5205,
+    "mobile_web": 5460,
+    "android": 15744,
+    "desktop": 5271
+  },
+  "checkout_analysis": {
+    "sessions_with_checkout": 149,
+    "sessions_with_checkout_and_other_purchase_spelling": 0,
+    "sessions_with_checkout_and_cart": 145,
+    "checkout_share_of_purchase_rows": 155,
+    "all_purchase_rows": 943
+  },
+  "duplicates": {
+    "event_ids_seen_more_than_once": 347,
+    "extra_rows": 350,
+    "identical_same_file": 217,
+    "identical_across_files": 0,
+    "conflicting_payload": 130,
+    "conflicting_payload_extra_rows": 130,
+    "conflict_later_rows": 130,
+    "conflict_later_rows_copying_another_event_in_same_file": 130,
+    "conflict_resend_gap_minutes": {
+      "min(m)": 0.1003333330154419,
+      "percentile(m, 0.5, 1)": 3.232383334636688,
+      "max(m)": 16.444733333587646
+    }
+  },
+  "lateness": {
+    "b) 0-30 s": 29954,
+    "f) 2-24 h": 97,
+    "c) 30 s-2 min": 316,
+    "d) 2-30 min": 939,
+    "g) > 24 h": 24
+  },
+  "lateness_by_format": [
+    {
+      "time_format": "ISO-8601 +00:00",
+      "b": "b) 0-30 s",
+      "n": 3942
+    },
+    {
+      "time_format": "ISO-8601 +00:00",
+      "b": "d) 2-30 min",
+      "n": 109
+    },
+    {
+      "time_format": "ISO-8601 +00:00",
+      "b": "f) 2-24 h",
+      "n": 14
+    },
+    {
+      "time_format": "ISO-8601 +00:00",
+      "b": "g) > 24 h",
+      "n": 5
+    },
+    {
+      "time_format": "dd/MM/yyyy HH:mm",
+      "b": "b) 0-30 s",
+      "n": 139
+    },
+    {
+      "time_format": "dd/MM/yyyy HH:mm",
+      "b": "c) 30 s-2 min",
+      "n": 316
+    },
+    {
+      "time_format": "dd/MM/yyyy HH:mm",
+      "b": "d) 2-30 min",
+      "n": 19
+    },
+    {
+      "time_format": "dd/MM/yyyy HH:mm",
+      "b": "f) 2-24 h",
+      "n": 1
+    },
+    {
+      "time_format": "epoch millis",
+      "b": "b) 0-30 s",
+      "n": 1697
+    },
+    {
+      "time_format": "epoch millis",
+      "b": "d) 2-30 min",
+      "n": 54
+    },
+    {
+      "time_format": "epoch millis",
+      "b": "f) 2-24 h",
+      "n": 6
+    },
+    {
+      "time_format": "epoch millis",
+      "b": "g) > 24 h",
+      "n": 2
+    },
+    {
+      "time_format": "yyyy-MM-dd HH:mm:ss",
+      "b": "b) 0-30 s",
+      "n": 24176
+    },
+    {
+      "time_format": "yyyy-MM-dd HH:mm:ss",
+      "b": "d) 2-30 min",
+      "n": 757
+    },
+    {
+      "time_format": "yyyy-MM-dd HH:mm:ss",
+      "b": "f) 2-24 h",
+      "n": 76
+    },
+    {
+      "time_format": "yyyy-MM-dd HH:mm:ss",
+      "b": "g) > 24 h",
+      "n": 17
+    }
+  ],
+  "lateness_pct": {
+    "p50.0": 13.796000003814697,
+    "p90.0": 24.51200008392334,
+    "p95.0": 25.878549981117246,
+    "p97.0": 240.81703997850389,
+    "p99.0": 1200.5703600382806,
+    "p99.5": 1440.0697100389004,
+    "p99.9": 79200.50592709065,
+    "max": 108000.91100001335
+  },
+  "late_purchases_over_30min": 2,
+  "events_crossing_utc_midnight": 79,
+  "distinct_events_by_category_type": [
+    {
+      "category": "Appliances",
+      "event_type": "add_to_cart",
+      "n": 946
+    },
+    {
+      "category": "Appliances",
+      "event_type": "purchase",
+      "n": 220
+    },
+    {
+      "category": "Appliances",
+      "event_type": "view",
+      "n": 6005
+    },
+    {
+      "category": "Fashion",
+      "event_type": "add_to_cart",
+      "n": 905
+    },
+    {
+      "category": "Fashion",
+      "event_type": "purchase",
+      "n": 206
+    },
+    {
+      "category": "Fashion",
+      "event_type": "view",
+      "n": 6007
+    },
+    {
+      "category": "Groceries",
+      "event_type": "add_to_cart",
+      "n": 967
+    },
+    {
+      "category": "Groceries",
+      "event_type": "purchase",
+      "n": 228
+    },
+    {
+      "category": "Groceries",
+      "event_type": "view",
+      "n": 6115
+    },
+    {
+      "category": "Phones and Accessories",
+      "event_type": "add_to_cart",
+      "n": 1248
+    },
+    {
+      "category": "Phones and Accessories",
+      "event_type": "purchase",
+      "n": 275
+    },
+    {
+      "category": "Phones and Accessories",
+      "event_type": "view",
+      "n": 8208
+    }
+  ],
+  "scoreboard_label_vs_catalogue": [
+    {
+      "category": "Appliances",
+      "event_type": "add_to_cart",
+      "n": 946,
+      "n_label": 937,
+      "diff": -9
+    },
+    {
+      "category": "Appliances",
+      "event_type": "purchase",
+      "n": 220,
+      "n_label": 218,
+      "diff": -2
+    },
+    {
+      "category": "Appliances",
+      "event_type": "view",
+      "n": 6005,
+      "n_label": 5966,
+      "diff": -39
+    },
+    {
+      "category": "Fashion",
+      "event_type": "add_to_cart",
+      "n": 905,
+      "n_label": 906,
+      "diff": 1
+    },
+    {
+      "category": "Fashion",
+      "event_type": "purchase",
+      "n": 206,
+      "n_label": 205,
+      "diff": -1
+    },
+    {
+      "category": "Fashion",
+      "event_type": "view",
+      "n": 6007,
+      "n_label": 6016,
+      "diff": 9
+    },
+    {
+      "category": "Groceries",
+      "event_type": "add_to_cart",
+      "n": 967,
+      "n_label": 966,
+      "diff": -1
+    },
+    {
+      "category": "Groceries",
+      "event_type": "view",
+      "n": 6115,
+      "n_label": 6107,
+      "diff": -8
+    },
+    {
+      "category": "Phones and Accessories",
+      "event_type": "add_to_cart",
+      "n": 1248,
+      "n_label": 1257,
+      "diff": 9
+    },
+    {
+      "category": "Phones and Accessories",
+      "event_type": "purchase",
+      "n": 275,
+      "n_label": 278,
+      "diff": 3
+    },
+    {
+      "category": "Phones and Accessories",
+      "event_type": "view",
+      "n": 8208,
+      "n_label": 8246,
+      "diff": 38
+    }
+  ],
+  "purchase_value_ghs_distinct_events": "2069076.16",
+  "catalogue_for_seed": [
+    {
+      "product_id": 9001,
+      "catalogue_category": "Phones and Accessories",
+      "list_price_ghs": "341.50"
+    },
+    {
+      "product_id": 9002,
+      "catalogue_category": "Phones and Accessories",
+      "list_price_ghs": "2640.96"
+    },
+    {
+      "product_id": 9003,
+      "catalogue_category": "Phones and Accessories",
+      "list_price_ghs": "963.11"
+    },
+    {
+      "product_id": 9004,
+      "catalogue_category": "Phones and Accessories",
+      "list_price_ghs": "1061.63"
+    },
+    {
+      "product_id": 9005,
+      "catalogue_category": "Phones and Accessories",
+      "list_price_ghs": "631.46"
+    },
+    {
+      "product_id": 9006,
+      "catalogue_category": "Phones and Accessories",
+      "list_price_ghs": "2234.41"
+    },
+    {
+      "product_id": 9007,
+      "catalogue_category": "Phones and Accessories",
+      "list_price_ghs": "660.19"
+    },
+    {
+      "product_id": 9008,
+      "catalogue_category": "Phones and Accessories",
+      "list_price_ghs": "2557.80"
+    },
+    {
+      "product_id": 9009,
+      "catalogue_category": "Appliances",
+      "list_price_ghs": "4605.34"
+    },
+    {
+      "product_id": 9010,
+      "catalogue_category": "Appliances",
+      "list_price_ghs": "4686.22"
+    },
+    {
+      "product_id": 9011,
+      "catalogue_category": "Appliances",
+      "list_price_ghs": "5747.28"
+    },
+    {
+      "product_id": 9012,
+      "catalogue_category": "Appliances",
+      "list_price_ghs": "4347.88"
+    },
+    {
+      "product_id": 9013,
+      "catalogue_category": "Appliances",
+      "list_price_ghs": "6318.49"
+    },
+    {
+      "product_id": 9014,
+      "catalogue_category": "Appliances",
+      "list_price_ghs": "2030.33"
+    },
+    {
+      "product_id": 9015,
+      "catalogue_category": "Fashion",
+      "list_price_ghs": "93.68"
+    },
+    {
+      "product_id": 9016,
+      "catalogue_category": "Fashion",
+      "list_price_ghs": "93.07"
+    },
+    {
+      "product_id": 9017,
+      "catalogue_category": "Fashion",
+      "list_price_ghs": "208.11"
+    },
+    {
+      "product_id": 9018,
+      "catalogue_category": "Fashion",
+      "list_price_ghs": "104.91"
+    },
+    {
+      "product_id": 9019,
+      "catalogue_category": "Fashion",
+      "list_price_ghs": "54.37"
+    },
+    {
+      "product_id": 9020,
+      "catalogue_category": "Fashion",
+      "list_price_ghs": "450.84"
+    },
+    {
+      "product_id": 9021,
+      "catalogue_category": "Groceries",
+      "list_price_ghs": "180.60"
+    },
+    {
+      "product_id": 9022,
+      "catalogue_category": "Groceries",
+      "list_price_ghs": "21.73"
+    },
+    {
+      "product_id": 9023,
+      "catalogue_category": "Groceries",
+      "list_price_ghs": "177.18"
+    },
+    {
+      "product_id": 9024,
+      "catalogue_category": "Groceries",
+      "list_price_ghs": "69.99"
+    },
+    {
+      "product_id": 9025,
+      "catalogue_category": "Groceries",
+      "list_price_ghs": "249.42"
+    },
+    {
+      "product_id": 9026,
+      "catalogue_category": "Groceries",
+      "list_price_ghs": "262.09"
+    }
+  ]
+}

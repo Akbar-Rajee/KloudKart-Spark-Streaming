@@ -1,0 +1,24 @@
+== normal: complete rows 31929  by type {'view': 26835, 'purchase': 948, 'cart': 4146}
+  invalid quantity by type: {('view', '-2'): 39, ('view', '-1'): 41, ('cart', '0'): 7, ('purchase', '-1'): 2, ('view', '0'): 42, ('cart', '-2'): 8, ('cart', '-1'): 6, ('purchase', '-2'): 1}
+   rate view: 122/26835 = 0.45%
+   rate cart: 21/4146 = 0.51%
+   rate purchase: 3/948 = 0.32%
+  views with quantity != 1 (valid ints): 0
+  city ', Greater Accra' suffix: 72 Counter({'Sunyani': 15, 'Accra': 15, 'Kumasi': 10, 'Lagos': 9, 'Ho': 9, 'Cape Coast': 5, 'Takoradi': 3, 'Tema': 3, 'Tamale': 3})
+  Lagos share: 10.8%
+  dd/MM rows: 480 first-field values: ['16', '17'] second-field values: ['12']
+  blank event_id: 0   currency values: {'GHS': 31570, 'GHp': 359}
+  ab_variant values: {'': 64, 'A': 71, 'B': 65}
+  views missing price: 111
+== flash: complete rows 70018  by type {'view': 58725, 'purchase': 2100, 'cart': 9193}
+  invalid quantity by type: {('view', '-1'): 97, ('view', '-2'): 91, ('view', '0'): 113, ('cart', '0'): 20, ('cart', '-2'): 19, ('cart', '-1'): 15, ('purchase', '-1'): 2, ('purchase', '0'): 4, ('purchase', '-2'): 7}
+   rate view: 301/58725 = 0.51%
+   rate cart: 54/9193 = 0.59%
+   rate purchase: 13/2100 = 0.62%
+  views with quantity != 1 (valid ints): 0
+  city ', Greater Accra' suffix: 142 Counter({'Accra': 31, 'Ho': 18, 'Takoradi': 17, 'Cape Coast': 15, 'Lagos': 13, 'Kumasi': 13, 'Sunyani': 13, 'Tamale': 11, 'Tema': 11})
+  Lagos share: 10.1%
+  dd/MM rows: 1048 first-field values: ['16', '17'] second-field values: ['12']
+  blank event_id: 0   currency values: {'GHS': 69262, 'GHp': 756}
+  ab_variant values: {'': 404, 'A': 369, 'B': 369}
+  views missing price: 196

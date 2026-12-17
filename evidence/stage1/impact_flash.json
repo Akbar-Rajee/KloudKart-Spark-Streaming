@@ -1,0 +1,53 @@
+{
+  "correct": {
+    "purchases": 2079,
+    "purchase_value_ghs": 4652521.95,
+    "purchases_price_unknown": 8
+  },
+  "no_dedup": {
+    "extra_purchases": 5,
+    "extra_value_ghs": 5314.19
+  },
+  "reupload_without_dedup": {
+    "files_reuploaded": 199,
+    "extra_purchases": 1017,
+    "extra_value_ghs": 2243821.97,
+    "pct_of_true_purchases": 48.9
+  },
+  "pesewas_not_converted": {
+    "purchases_affected": 29,
+    "overstatement_ghs": 4493181.33
+  },
+  "text_price_salvaged": {
+    "purchases_affected": 5,
+    "salvaged_value_ghs": 4442.4,
+    "catalogue_value_ghs": 8904.92
+  },
+  "header_true_on_headerless_files": {
+    "files": 7,
+    "events_lost": 7,
+    "purchases_lost": 1
+  },
+  "quarantined_purchase_rows": {
+    "rows": 18,
+    "by_cause": {
+      "truncated": 2,
+      "bad_quantity": 13,
+      "bad_time": 3
+    }
+  },
+  "category_from_label": {
+    "purchases_in_wrong_category": 9,
+    "value_ghs": 15096.7
+  },
+  "purchases_dropped_by_watermark": {
+    ">2min": 82,
+    ">10min": 58,
+    ">30min": 10,
+    ">2h": 10
+  },
+  "purchases_dated_previous_utc_day": 8,
+  "exact_match_purchase_only": {
+    "purchases_missed": 1026
+  }
+}

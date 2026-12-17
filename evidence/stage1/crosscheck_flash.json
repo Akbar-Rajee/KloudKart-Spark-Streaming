@@ -1,0 +1,14 @@
+{
+  "files_in_folder": 399,
+  "files_in_generator_log": 399,
+  "rows_generator_log": 70191,
+  "rows_python_csv": 70191,
+  "rows_spark_profile": 70191,
+  "headerless_files_python": 7,
+  "files_where_generator_and_python_disagree": {},
+  "files_where_python_and_spark_disagree": {},
+  "span_first_to_last_file_s": 1198.5,
+  "median_seconds_between_files": 3.01,
+  "events_per_second": 58.42,
+  "rows_per_file_mean": 175.9
+}
