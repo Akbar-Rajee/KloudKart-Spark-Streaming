@@ -1,0 +1,5 @@
+12:06:28 flash-sale pace starts (diag/flash files, one every 1.5 s)
+12:09:51 feed finished
+checks during flash pace: 20; lag p50 16.3 s, max 19.8 s; checks over 30 s: 0
+alerts sent during flash pace: 0
+files 120, worst latency 19.76 s

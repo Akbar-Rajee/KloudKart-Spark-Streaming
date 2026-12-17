@@ -146,11 +146,12 @@ KloudKart-Spark-Streaming/
 - **Result:** re-upload, out-of-order/late, and three kill tests (before commit, after commit, kill -9) all reconcile 7/7; summary in `evidence/stage4/SUMMARY.md`; `latency_report.md` written; warm-up cut first-batch time 9.8 s → 2.9 s.
 
 ### Stage 5 — Freshness alert  *(rubric: Operations)*
-- [ ] `tools/freshness_alert.py`: checks every N s whether landed→queryable > 30 s (or nothing committed while files are waiting)
-- [ ] Sends **email to Mailpit** on FIRE and on CLEAR; no repeat spam (re-notify interval)
-- [ ] Demo: pause the job → alert fires → resume → alert clears (screenshots of the inbox)
-- [ ] Defend threshold, check interval, repeat behaviour, who responds and their first step
+- [x] `jobs/freshness_monitor.py` (own container): checks every N s whether landed→queryable > 30 s (or nothing committed while files are waiting)
+- [x] Sends **email to Mailpit** on FIRE and on CLEAR; no repeat spam (re-notify interval)
+- [x] Demo: pause the job → alert fires → resume → alert clears (screenshots of the inbox)
+- [x] Defend threshold, check interval, repeat behaviour, who responds and their first step
 - **Checkpoint:** two emails in Mailpit (FIRING, RESOLVED) from a real run.
+- **Result:** FIRING 47 s after stop, RESOLVED 93 s after restart; flash pace max lag 19.8 s with 0 alerts; reminder cadence and no re-send after a monitor restart proven; reconcile 7/7 over 505 files. ADR-005; evidence in `evidence/stage5/`.
 
 ### Stage 6 — Runbook (before the drills!)  → `runbook.md`
 - [ ] Start/stop/check, healthy vs stuck, alert response, Drill 1 recovery, Drill 2 procedure, when a checkpoint may/may not be deleted

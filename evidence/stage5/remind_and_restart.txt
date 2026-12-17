@@ -1,0 +1,11 @@
+12:10:14 job stopped (REMIND_MINUTES=1 for this test only)
+12:11:36 monitor container restarted WHILE FIRING
+12:12:55 job restarted
+12:10:09 monitor_start  
+12:10:51 alert_sent FIRING [FIRING] Kloud Kart live numbers are 42s behind (target 30s)
+12:11:40 monitor_start  
+12:11:51 alert_sent REMINDER [STILL FIRING] Kloud Kart live numbers 102s behind, for 1m00s
+12:12:53 alert_sent REMINDER [STILL FIRING] Kloud Kart live numbers 164s behind, for 2m01s
+12:13:55 alert_sent REMINDER [STILL FIRING] Kloud Kart live numbers 224s behind, for 3m04s
+12:13:55 alert_sent REMINDER [STILL FIRING] Kloud Kart live numbers 224s behind, for 3m04s
+12:14:37 alert_sent RESOLVED [RESOLVED] Kloud Kart live numbers fresh again (was down 3m46s, worst 224s)

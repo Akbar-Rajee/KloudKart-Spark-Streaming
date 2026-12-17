@@ -1,0 +1,20 @@
+12:02:08  healthy for 60 s; pausing the job (ops.sh stop)
+stop requested: finishing the batch in flight...
+stopped cleanly
+12:02:26  OK lag 15.8 waiting 6
+12:02:37  OK lag 25.9 waiting 9
+12:02:47  OK lag 36.0 waiting 12
+12:02:57  None lag None waiting None
+{"ts": "2026-12-17T12:02:55+00:00", "event": "alert_sent", "kind": "FIRING", "subject": "[FIRING] Kloud Kart live numbers are 46s behind (target 30s)"}
+12:04:06  still down; alerts sent so far: 1; last check: {"ts": "2026-12-17T12:03:56+00:00", "event": "check", "state": "FIRING", "lag_s": 107.2, "oldest_waiting_s": 107.2, "fil
+12:04:06  restarting the job (ops.sh start)
+started: shopper_events_v1 (pid 9958); log: logs/shopper_events_v1.log
+12:04:40  check FIRING lag 148.1 waiting 49
+12:04:50  check FIRING lag 158.3 waiting 53
+12:05:01  check FIRING lag 162.1 waiting 2
+12:05:11  check FIRING lag 162.1 waiting 4
+12:05:22  check FIRING lag 12.5 waiting 2
+12:05:33  check FIRING lag 12.5 waiting 3
+12:05:43  alert_sent None lag None waiting None
+{"ts": "2026-12-17T12:02:55+00:00", "event": "alert_sent", "kind": "FIRING", "subject": "[FIRING] Kloud Kart live numbers are 46s behind (target 30s)"}
+{"ts": "2026-12-17T12:05:39+00:00", "event": "alert_sent", "kind": "RESOLVED", "subject": "[RESOLVED] Kloud Kart live numbers fresh again (was down 2m43s, worst 162s)"}

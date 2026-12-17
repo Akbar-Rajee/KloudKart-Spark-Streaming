@@ -1,0 +1,186 @@
+{
+  "total": 7,
+  "unread": 5,
+  "count": 7,
+  "messages_count": 7,
+  "messages_unread": 5,
+  "start": 0,
+  "tags": [],
+  "messages": [
+    {
+      "ID": "0mgS3yaPjD0YBVlmwyk1B5",
+      "MessageID": "6qzPU7mJcuZlNTgQiBCM7o@mailpit",
+      "Read": false,
+      "From": {
+        "Name": "",
+        "Address": "pipeline-alerts@kloudkart.local"
+      },
+      "To": [
+        {
+          "Name": "",
+          "Address": "data-oncall@kloudkart.local"
+        }
+      ],
+      "Cc": null,
+      "Bcc": null,
+      "ReplyTo": [],
+      "Subject": "[RESOLVED] Kloud Kart live numbers fresh again (was down 3m46s, worst 224s)",
+      "Created": "2026-12-17T12:14:37.728Z",
+      "Username": "",
+      "Tags": [],
+      "Size": 1340,
+      "Attachments": 0,
+      "Snippet": "[RESOLVED] Kloud Kart live numbers fresh again (was down 3m46s, worst 224s) What this means: Shopper events are again visible in the analytics database within the 30-second target; the live scoreboard..."
+    },
+    {
+      "ID": "6gQanPJJjTRxtngUAPkPyY",
+      "MessageID": "2uKigMa7o12m0fOEVFkm7D@mailpit",
+      "Read": false,
+      "From": {
+        "Name": "",
+        "Address": "pipeline-alerts@kloudkart.local"
+      },
+      "To": [
+        {
+          "Name": "",
+          "Address": "data-oncall@kloudkart.local"
+        }
+      ],
+      "Cc": null,
+      "Bcc": null,
+      "ReplyTo": [],
+      "Subject": "[STILL FIRING] Kloud Kart live numbers 224s behind, for 3m04s",
+      "Created": "2026-12-17T12:13:55.754Z",
+      "Username": "",
+      "Tags": [],
+      "Size": 1975,
+      "Attachments": 0,
+      "Snippet": "[STILL FIRING] Kloud Kart live numbers 224s behind, for 3m04s What this means: Shopper events that landed are not yet visible in the analytics database within the 30-second target, so the live scorebo..."
+    },
+    {
+      "ID": "1ficFqH0091oP1a6dEhjIF",
+      "MessageID": "61zcdZybPGVtYlHWRn7JCM@mailpit",
+      "Read": false,
+      "From": {
+        "Name": "",
+        "Address": "pipeline-alerts@kloudkart.local"
+      },
+      "To": [
+        {
+          "Name": "",
+          "Address": "data-oncall@kloudkart.local"
+        }
+      ],
+      "Cc": null,
+      "Bcc": null,
+      "ReplyTo": [],
+      "Subject": "[STILL FIRING] Kloud Kart live numbers 164s behind, for 2m01s",
+      "Created": "2026-12-17T12:12:53.235Z",
+      "Username": "",
+      "Tags": [],
+      "Size": 1975,
+      "Attachments": 0,
+      "Snippet": "[STILL FIRING] Kloud Kart live numbers 164s behind, for 2m01s What this means: Shopper events that landed are not yet visible in the analytics database within the 30-second target, so the live scorebo..."
+    },
+    {
+      "ID": "3dCr5VA44tkY8HafFV2Atq",
+      "MessageID": "5q7eqjKbZCfsBpzpZS7C1m@mailpit",
+      "Read": false,
+      "From": {
+        "Name": "",
+        "Address": "pipeline-alerts@kloudkart.local"
+      },
+      "To": [
+        {
+          "Name": "",
+          "Address": "data-oncall@kloudkart.local"
+        }
+      ],
+      "Cc": null,
+      "Bcc": null,
+      "ReplyTo": [],
+      "Subject": "[STILL FIRING] Kloud Kart live numbers 102s behind, for 1m00s",
+      "Created": "2026-12-17T12:11:51.497Z",
+      "Username": "",
+      "Tags": [],
+      "Size": 1975,
+      "Attachments": 0,
+      "Snippet": "[STILL FIRING] Kloud Kart live numbers 102s behind, for 1m00s What this means: Shopper events that landed are not yet visible in the analytics database within the 30-second target, so the live scorebo..."
+    },
+    {
+      "ID": "7g4ba7A10nJwb1wvQGiQBE",
+      "MessageID": "2H1hXzXmbrea8zROiZlS1V@mailpit",
+      "Read": false,
+      "From": {
+        "Name": "",
+        "Address": "pipeline-alerts@kloudkart.local"
+      },
+      "To": [
+        {
+          "Name": "",
+          "Address": "data-oncall@kloudkart.local"
+        }
+      ],
+      "Cc": null,
+      "Bcc": null,
+      "ReplyTo": [],
+      "Subject": "[FIRING] Kloud Kart live numbers are 42s behind (target 30s)",
+      "Created": "2026-12-17T12:10:51.275Z",
+      "Username": "",
+      "Tags": [],
+      "Size": 1971,
+      "Attachments": 0,
+      "Snippet": "[FIRING] Kloud Kart live numbers are 42s behind (target 30s) What this means: Shopper events that landed are not yet visible in the analytics database within the 30-second target, so the live scoreboa..."
+    },
+    {
+      "ID": "0CAXKGYdGKLOIKDCiioK38",
+      "MessageID": "4JxoEBJq4ZWmHotLUpuXXz@mailpit",
+      "Read": true,
+      "From": {
+        "Name": "",
+        "Address": "pipeline-alerts@kloudkart.local"
+      },
+      "To": [
+        {
+          "Name": "",
+          "Address": "data-oncall@kloudkart.local"
+        }
+      ],
+      "Cc": null,
+      "Bcc": null,
+      "ReplyTo": [],
+      "Subject": "[RESOLVED] Kloud Kart live numbers fresh again (was down 2m43s, worst 162s)",
+      "Created": "2026-12-17T12:05:39.329Z",
+      "Username": "",
+      "Tags": [],
+      "Size": 1391,
+      "Attachments": 0,
+      "Snippet": "[RESOLVED] Kloud Kart live numbers fresh again (was down 2m43s, worst 162s) What this means: shopper events that landed are not yet visible in the analytics database within the 30-second target, so th..."
+    },
+    {
+      "ID": "4UWQeaDAHNZNW2wcxRvWNr",
+      "MessageID": "4TFR5STjp0NAjopvzw00PH@mailpit",
+      "Read": true,
+      "From": {
+        "Name": "",
+        "Address": "pipeline-alerts@kloudkart.local"
+      },
+      "To": [
+        {
+          "Name": "",
+          "Address": "data-oncall@kloudkart.local"
+        }
+      ],
+      "Cc": null,
+      "Bcc": null,
+      "ReplyTo": [],
+      "Subject": "[FIRING] Kloud Kart live numbers are 46s behind (target 30s)",
+      "Created": "2026-12-17T12:02:55.444Z",
+      "Username": "",
+      "Tags": [],
+      "Size": 1972,
+      "Attachments": 0,
+      "Snippet": "[FIRING] Kloud Kart live numbers are 46s behind (target 30s) What this means: shopper events that landed are not yet visible in the analytics database within the 30-second target, so the live scoreboa..."
+    }
+  ]
+}

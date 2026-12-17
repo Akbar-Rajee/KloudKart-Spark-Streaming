@@ -126,6 +126,38 @@ services:
       - "${MAILPIT_UI_PORT:-8025}:8025"    # web UI: the inbox
       - "${MAILPIT_SMTP_PORT:-1025}:1025"  # SMTP, for an alert sent from your machine
 
+  # Added (ADR-005): the freshness monitor. Its own container, so it keeps
+  # watching when the streaming job dies; restarted by Docker if it crashes.
+  # Reuses the Spark image (python3 + psycopg already there); tiny limits so it
+  # does not disturb the Spark measurements. Started with --profile alerts.
+  freshness-monitor:
+    image: kloudkart-spark:4.1.3
+    profiles: ["alerts"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    cpus: 0.25
+    mem_limit: 256m
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: ${PGDATABASE:-kloudkart}
+      PGUSER: ${PGUSER:-kloudkart}
+      PGPASSWORD: ${PGPASSWORD:?set PGPASSWORD in .env}
+      LANDING_DIR: /opt/kloudkart/landing
+      LOG_DIR: /opt/kloudkart/logs
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      FRESHNESS_THRESHOLD_S: ${FRESHNESS_THRESHOLD_S:-30}
+      CHECK_EVERY_S: ${CHECK_EVERY_S:-10}
+      REMIND_MINUTES: ${REMIND_MINUTES:-15}
+    volumes:
+      - ${LANDING_DIR:-./landing}:/opt/kloudkart/landing:ro
+      - ./jobs:/opt/kloudkart/jobs:ro
+      - ./logs:/opt/kloudkart/logs
+    command: ["python3", "-u", "/opt/kloudkart/jobs/freshness_monitor.py"]
+
 volumes:
   pgdata:
   redpanda:

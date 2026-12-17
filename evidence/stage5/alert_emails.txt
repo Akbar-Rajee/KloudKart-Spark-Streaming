@@ -1,0 +1,160 @@
+===== received 2026-12-17T12:02:55Z  to data-oncall@kloudkart.local
+Subject: [FIRING] Kloud Kart live numbers are 46s behind (target 30s)
+
+[FIRING] Kloud Kart live numbers are 46s behind (target 30s)
+
+What this means: shopper events that landed are not yet visible in the analytics
+database within the 30-second target, so the live scoreboard is behind.
+
+Checked at (UTC):          2026-12-17T12:02:55+00:00
+Current lag:               46.2 s
+Oldest file still waiting: events_800185_20261217T120209.csv (46.2 s, 16 file(s) waiting)
+Worst recent batch:        0.0 s
+Last successful commit:    2026-12-17T12:02:13.513172+00:00
+Streaming job status:      stopped (heartbeat 2026-12-17T12:02:14.423371+00:00, restarts 0)
+Alert started (UTC):       2026-12-17T12:02:55.431473+00:00
+
+FIRST RESPONSE (runbook.md, "Freshness alert"):
+ 1. Is the job running?   docker compose exec spark bash /opt/kloudkart/jobs/ops.sh status
+ 2. NOT RUNNING -> start it: docker compose exec spark bash /opt/kloudkart/jobs/ops.sh start
+    (safe at any time: every write is duplicate-proof; it resumes from its checkpoint)
+ 3. RUNNING but no recent batch -> ops.sh logs 20; look for query_failed / DB errors;
+    check the database: docker compose ps db
+ 4. RUNNING and committing, but slow -> a backlog is draining (after an outage or a
+    re-upload) or volume is above tested capacity; watch the lag fall, then escalate.
+Tell the analyst the scoreboard is behind until RESOLVED arrives.
+
+===== received 2026-12-17T12:05:39Z  to data-oncall@kloudkart.local
+Subject: [RESOLVED] Kloud Kart live numbers fresh again (was down 2m43s, worst 162s)
+
+[RESOLVED] Kloud Kart live numbers fresh again (was down 2m43s, worst 162s)
+
+What this means: shopper events that landed are not yet visible in the analytics
+database within the 30-second target, so the live scoreboard is behind.
+
+Checked at (UTC):          2026-12-17T12:05:39+00:00
+Current lag:               10.5 s
+Oldest file still waiting: events_800252_20261217T120531.csv (7.1 s, 3 file(s) waiting)
+Worst recent batch:        10.5 s
+Last successful commit:    2026-12-17T12:05:36.396416+00:00
+Streaming job status:      running (heartbeat 2026-12-17T12:05:38.874276+00:00, restarts 0)
+Alert started (UTC):       2026-12-17T12:02:55.431473+00:00
+
+No action needed. Check the post-incident numbers with: python3 /opt/kloudkart/jobs/reconcile.py
+
+===== received 2026-12-17T12:10:51Z  to data-oncall@kloudkart.local
+Subject: [FIRING] Kloud Kart live numbers are 42s behind (target 30s)
+
+[FIRING] Kloud Kart live numbers are 42s behind (target 30s)
+
+What this means: Shopper events that landed are not yet visible in the analytics database within the 30-second target, so the live scoreboard is behind.
+
+Checked at (UTC):          2026-12-17T12:10:51+00:00
+Current lag:               42.0 s
+Oldest file still waiting: events_800120_20261217T121009.csv (42.0 s, 14 file(s) waiting)
+Worst recent batch:        0.0 s
+Last successful commit:    2026-12-17T12:09:38.435124+00:00
+Streaming job status:      stopped (heartbeat 2026-12-17T12:10:19.859623+00:00, restarts 0)
+Alert started (UTC):       2026-12-17T12:10:51.266889+00:00
+
+FIRST RESPONSE (runbook.md, "Freshness alert"):
+ 1. Is the job running?   docker compose exec spark bash /opt/kloudkart/jobs/ops.sh status
+ 2. NOT RUNNING -> start it: docker compose exec spark bash /opt/kloudkart/jobs/ops.sh start
+    (safe at any time: every write is duplicate-proof; it resumes from its checkpoint)
+ 3. RUNNING but no recent batch -> ops.sh logs 20; look for query_failed / DB errors;
+    check the database: docker compose ps db
+ 4. RUNNING and committing, but slow -> a backlog is draining (after an outage or a
+    re-upload) or volume is above tested capacity; watch the lag fall, then escalate.
+Tell the analyst the scoreboard is behind until RESOLVED arrives.
+
+===== received 2026-12-17T12:11:51Z  to data-oncall@kloudkart.local
+Subject: [STILL FIRING] Kloud Kart live numbers 102s behind, for 1m00s
+
+[STILL FIRING] Kloud Kart live numbers 102s behind, for 1m00s
+
+What this means: Shopper events that landed are not yet visible in the analytics database within the 30-second target, so the live scoreboard is behind.
+
+Checked at (UTC):          2026-12-17T12:11:51+00:00
+Current lag:               102.2 s
+Oldest file still waiting: events_800120_20261217T121009.csv (102.2 s, 34 file(s) waiting)
+Worst recent batch:        0.0 s
+Last successful commit:    2026-12-17T12:09:38.435124+00:00
+Streaming job status:      stopped (heartbeat 2026-12-17T12:10:19.859623+00:00, restarts 0)
+Alert started (UTC):       2026-12-17T12:10:51.266889+00:00
+
+FIRST RESPONSE (runbook.md, "Freshness alert"):
+ 1. Is the job running?   docker compose exec spark bash /opt/kloudkart/jobs/ops.sh status
+ 2. NOT RUNNING -> start it: docker compose exec spark bash /opt/kloudkart/jobs/ops.sh start
+    (safe at any time: every write is duplicate-proof; it resumes from its checkpoint)
+ 3. RUNNING but no recent batch -> ops.sh logs 20; look for query_failed / DB errors;
+    check the database: docker compose ps db
+ 4. RUNNING and committing, but slow -> a backlog is draining (after an outage or a
+    re-upload) or volume is above tested capacity; watch the lag fall, then escalate.
+Tell the analyst the scoreboard is behind until RESOLVED arrives.
+
+===== received 2026-12-17T12:12:53Z  to data-oncall@kloudkart.local
+Subject: [STILL FIRING] Kloud Kart live numbers 164s behind, for 2m01s
+
+[STILL FIRING] Kloud Kart live numbers 164s behind, for 2m01s
+
+What this means: Shopper events that landed are not yet visible in the analytics database within the 30-second target, so the live scoreboard is behind.
+
+Checked at (UTC):          2026-12-17T12:12:53+00:00
+Current lag:               163.9 s
+Oldest file still waiting: events_800120_20261217T121009.csv (163.9 s, 55 file(s) waiting)
+Worst recent batch:        0.0 s
+Last successful commit:    2026-12-17T12:09:38.435124+00:00
+Streaming job status:      stopped (heartbeat 2026-12-17T12:10:19.859623+00:00, restarts 0)
+Alert started (UTC):       2026-12-17T12:10:51.266889+00:00
+
+FIRST RESPONSE (runbook.md, "Freshness alert"):
+ 1. Is the job running?   docker compose exec spark bash /opt/kloudkart/jobs/ops.sh status
+ 2. NOT RUNNING -> start it: docker compose exec spark bash /opt/kloudkart/jobs/ops.sh start
+    (safe at any time: every write is duplicate-proof; it resumes from its checkpoint)
+ 3. RUNNING but no recent batch -> ops.sh logs 20; look for query_failed / DB errors;
+    check the database: docker compose ps db
+ 4. RUNNING and committing, but slow -> a backlog is draining (after an outage or a
+    re-upload) or volume is above tested capacity; watch the lag fall, then escalate.
+Tell the analyst the scoreboard is behind until RESOLVED arrives.
+
+===== received 2026-12-17T12:13:55Z  to data-oncall@kloudkart.local
+Subject: [STILL FIRING] Kloud Kart live numbers 224s behind, for 3m04s
+
+[STILL FIRING] Kloud Kart live numbers 224s behind, for 3m04s
+
+What this means: Shopper events that landed are not yet visible in the analytics database within the 30-second target, so the live scoreboard is behind.
+
+Checked at (UTC):          2026-12-17T12:13:55+00:00
+Current lag:               224.2 s
+Oldest file still waiting: events_800189_20261217T121338.csv (17.1 s, 1 file(s) waiting)
+Worst recent batch:        224.2 s
+Last successful commit:    2026-12-17T12:13:53.290474+00:00
+Streaming job status:      running (heartbeat 2026-12-17T12:13:55.485587+00:00, restarts 0)
+Alert started (UTC):       2026-12-17T12:10:51.266889+00:00
+
+FIRST RESPONSE (runbook.md, "Freshness alert"):
+ 1. Is the job running?   docker compose exec spark bash /opt/kloudkart/jobs/ops.sh status
+ 2. NOT RUNNING -> start it: docker compose exec spark bash /opt/kloudkart/jobs/ops.sh start
+    (safe at any time: every write is duplicate-proof; it resumes from its checkpoint)
+ 3. RUNNING but no recent batch -> ops.sh logs 20; look for query_failed / DB errors;
+    check the database: docker compose ps db
+ 4. RUNNING and committing, but slow -> a backlog is draining (after an outage or a
+    re-upload) or volume is above tested capacity; watch the lag fall, then escalate.
+Tell the analyst the scoreboard is behind until RESOLVED arrives.
+
+===== received 2026-12-17T12:14:37Z  to data-oncall@kloudkart.local
+Subject: [RESOLVED] Kloud Kart live numbers fresh again (was down 3m46s, worst 224s)
+
+[RESOLVED] Kloud Kart live numbers fresh again (was down 3m46s, worst 224s)
+
+What this means: Shopper events are again visible in the analytics database within the 30-second target; the live scoreboard is current.
+
+Checked at (UTC):          2026-12-17T12:14:37+00:00
+Current lag:               0.0 s
+Oldest file still waiting: None (0.0 s, 0 file(s) waiting)
+Worst recent batch:        0.0 s
+Last successful commit:    2026-12-17T12:14:04.689790+00:00
+Streaming job status:      running (heartbeat 2026-12-17T12:14:35.602036+00:00, restarts 0)
+Alert started (UTC):       2026-12-17T12:10:51.266889+00:00
+
+No action needed. Check the post-incident numbers with: python3 /opt/kloudkart/jobs/reconcile.py
