@@ -1,0 +1,49 @@
+{
+  "mode": "cohort",
+  "a": [
+    "kloudkart_load_spark",
+    "load_spark_x20_r1"
+  ],
+  "b": [
+    "kloudkart_load_poller",
+    "load_poller_x20_r1"
+  ],
+  "events": [
+    47989,
+    47989
+  ],
+  "only_in_a": 0,
+  "only_in_b": 0,
+  "only_sample": [],
+  "column_differences": {},
+  "quarantine_same": true,
+  "quarantine": [
+    {
+      "invalid_event_time": 125,
+      "invalid_quantity": 249,
+      "truncated_row": 119
+    },
+    {
+      "invalid_event_time": 125,
+      "invalid_quantity": 249,
+      "truncated_row": 119
+    }
+  ],
+  "totals_events_purchases_value": [
+    [
+      47989,
+      1395,
+      "2081485.13"
+    ],
+    [
+      47989,
+      1395,
+      "2081485.13"
+    ]
+  ],
+  "scoreboard_mismatch_rows": [
+    0,
+    0
+  ],
+  "AGREE": true
+}

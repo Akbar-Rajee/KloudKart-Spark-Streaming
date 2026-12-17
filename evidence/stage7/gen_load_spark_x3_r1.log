@@ -1,0 +1,13 @@
+cohort   : Load_x3
+landing  : C:\Users\AkbarRajee\Desktop\KloudKart-Spark-Streaming\landing\load\r1\spark_x3
+duration : 15 min, paced to ~80 events/s
+Ctrl-C to stop.
+
+  50 batches, 4032 rows, 80 events/s so far
+  100 batches, 8275 rows, 80 events/s so far
+  150 batches, 12542 rows, 80 events/s so far
+
+achieved 81 events/s against a target of 80, over 185.1s. Well short of the target means the generator itself is the bottleneck.
+
+180 file(s), 14905 row(s) written.
+Row counts are per file as written. What reaches your tables is your problem to account for.

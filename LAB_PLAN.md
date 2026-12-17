@@ -160,11 +160,12 @@ KloudKart-Spark-Streaming/
 - ⚠️ The drills can happen at any moment, so this stage comes **before** the load test.
 
 ### Stage 7 — Load test + "Is Spark justified at this volume?" ADR
-- [ ] `tools/load_test.py`: repeatable steps (today's rate → ×3 → ×3 + flash sale → beyond) recording asked-for rate, achieved rate, landed→queryable per step, CPU/mem
-- [ ] Build and run the **simpler design** (a plain Python poller writing the same tables) to give it a fair hearing
-- [ ] Find the breaking point or name the generator's ceiling
-- [ ] ADR 005 with the verdict and the volume at which the answer flips
+- [x] `tools/load_test.sh`: repeatable steps (today's rate → ×3 → ×3 + flash sale → beyond) recording asked-for rate, achieved rate, landed→queryable per step, CPU/mem
+- [x] Build and run the **simpler design** (a plain Python poller writing the same tables) to give it a fair hearing
+- [x] Find the breaking point or name the generator's ceiling
+- [x] ADR-006 with the verdict and the volume at which the answer flips
 - **Checkpoint:** results table + ADR whose verdict follows from the numbers.
+- **Result:** `load_test_report.md` (14 steps), `decisions/ADR-006-is-spark-justified.md`: Spark holds 30 s to ×3, fails a ×3 flash sale (p95 29.7 s, 9 files late) and beyond (p95 300 s at ×40); bottleneck is file-source listing (to 112 s), not CPU; `cleanSource=archive` halves ×10, no help at ×40. Poller (same writer, identical rows at every step) p95 ≤ 10.4 s to ×40 at ~11% of one CPU, 32 MiB. Verdict: Spark not justified at this volume. Also: Spark `wholetext` bug found and fixed (58,278 rows repaired, reconciler lineage check added); `ARCHITECTURE.md` added.
 
 ### Stage 8 — Incident drills (instructor-timed) → `postmortem.md`
 - [ ] Drill 1: recover via runbook, reconcile, explain what was in flight

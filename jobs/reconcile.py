@@ -122,10 +122,13 @@ for f in sorted(Path(args.landing).glob("events_*.csv")):
         skipped_unread.append(f.name)
         continue
     landed = datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc)
-    lines = [ln for ln in f.read_text(encoding="utf-8").splitlines() if ln != ""]
+    # physical line numbers (1-based, split on \r?\n only), the documented lineage rule
+    numbered = [(i, ln) for i, ln in enumerate(re.split(r"\r?\n", f.read_bytes().decode("utf-8")), 1)
+                if ln != ""]
+    lines = [ln for _, ln in numbered]
     headers = [ln for ln in lines if ln.startswith("event_id,")]
     width = count_fields(headers[0]) if headers else max(count_fields(ln) for ln in lines)
-    data = [(i, ln) for i, ln in enumerate(lines, 1) if not ln.startswith("event_id,")]
+    data = [(i, ln) for i, ln in numbered if not ln.startswith("event_id,")]
     files_on_disk[f.name] = len(data)
     for line_no, ln in data:
         r = next(csv.reader([ln]))
@@ -176,11 +179,18 @@ def check(name, ok, **detail):
 
 
 # C1 events
-cur.execute("SELECT event_id FROM shopper_events")
-db_ids = {r[0] for r in cur.fetchall()}
+cur.execute("SELECT event_id, source_file, line_no FROM shopper_events")
+db_src = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
+db_ids = set(db_src)
 missing, extra = set(expected) - db_ids, db_ids - set(expected)
-check("C1_events_exact", not missing and not extra, expected=len(expected), in_db=len(db_ids),
-      missing=len(missing), unexpected=len(extra), missing_sample=sorted(missing)[:5])
+# lineage: each event must point at the line it was taken from, i.e. the FIRST
+# occurrence (earliest landed file, then file name, then line). Catches the
+# 2026-12-17 bug where every streamed row claimed line 1.
+wrong_line = [k for k in set(expected) & db_ids if db_src[k] != expected[k][0][1:]]
+check("C1_events_exact", not missing and not extra and not wrong_line,
+      expected=len(expected), in_db=len(db_ids), missing=len(missing), unexpected=len(extra),
+      missing_sample=sorted(missing)[:5], wrong_source_line=len(wrong_line),
+      wrong_source_line_sample=[[k, *db_src[k], *expected[k][0][1:]] for k in sorted(wrong_line)[:3]])
 
 # C2 quarantine
 cur.execute("SELECT line_hash, reason FROM quarantine_events")

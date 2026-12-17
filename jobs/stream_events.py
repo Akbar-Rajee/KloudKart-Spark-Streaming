@@ -48,6 +48,8 @@ QUERY_NAME = os.environ.get("QUERY_NAME", "shopper_events_v1")
 SOURCE = os.environ.get("SOURCE", "folder")
 LANDING_DIR = os.environ.get("LANDING_DIR", "/opt/kloudkart/landing")
 CHECKPOINT_DIR = os.environ.get("CHECKPOINT_DIR", "/opt/kloudkart/checkpoints")
+CLEAN_SOURCE = os.environ.get("CLEAN_SOURCE", "off")            # off | archive
+ARCHIVE_DIR = os.environ.get("ARCHIVE_DIR", "/opt/kloudkart/landing/_archive")
 LOG_DIR = os.environ.get("LOG_DIR", "/opt/kloudkart/logs")
 TRIGGER_SECONDS = int(os.environ.get("TRIGGER_SECONDS", "5"))
 MAX_FILES_PER_TRIGGER = int(os.environ.get("MAX_FILES_PER_TRIGGER", "500"))
@@ -122,10 +124,18 @@ def catalogue_df():
 def build_source():
     """Returns a streaming DataFrame of LINES: source_file, landed_at, line_no, raw_line."""
     if SOURCE == "folder":
-        files = (spark.readStream
-                 .option("wholetext", "true")                 # one row per file: we split lines ourselves
-                 .option("maxFilesPerTrigger", MAX_FILES_PER_TRIGGER)
-                 .text(f"{LANDING_DIR}/events_*.csv")         # top level only; ignores .partial and _diag/
+        # wholetext MUST be the keyword argument: .text() has its own wholetext=False
+        # default that silently overrides an earlier .option("wholetext", "true").
+        # (Found 2026-12-17 by the Spark-vs-poller comparison: every line_no was 1.)
+        reader = spark.readStream.option("maxFilesPerTrigger", MAX_FILES_PER_TRIGGER)
+        if CLEAN_SOURCE == "archive":
+            # move each file out of the watched folder after its batch commits, so the
+            # per-trigger listing stays small (ADR-006; load test showed listing cost
+            # grows with folder size). Files keep their full path under ARCHIVE_DIR.
+            reader = reader.option("cleanSource", "archive").option("sourceArchiveDir", ARCHIVE_DIR)
+        files = (reader
+                 .text(f"{LANDING_DIR}/events_*.csv",         # top level only; ignores .partial and _diag/
+                       wholetext=True)                        # one row per file: we split lines ourselves
                  .select("value",
                          F.col("_metadata.file_name").alias("source_file"),
                          F.col("_metadata.file_modification_time").alias("landed_at")))

@@ -1,0 +1,56 @@
+{
+  "mode": "files",
+  "a": [
+    "kloudkart",
+    null
+  ],
+  "b": [
+    "kloudkart_load_poller",
+    null
+  ],
+  "events": [
+    58290,
+    58290
+  ],
+  "only_in_a": 0,
+  "only_in_b": 0,
+  "only_sample": [],
+  "column_differences": {
+    "line_no": {
+      "rows": 58278,
+      "example": [
+        "e-5571990601ca3",
+        "1",
+        "108"
+      ]
+    }
+  },
+  "quarantine_same": true,
+  "quarantine": [
+    627,
+    627
+  ],
+  "totals_events_purchases_value": [
+    [
+      58290,
+      1767,
+      "4041283.02"
+    ],
+    [
+      58290,
+      1767,
+      "4041283.02"
+    ]
+  ],
+  "scoreboard_mismatch_rows": [
+    0,
+    0
+  ],
+  "files_same": true,
+  "files": [
+    540,
+    540
+  ],
+  "scoreboard_same": true,
+  "AGREE": false
+}

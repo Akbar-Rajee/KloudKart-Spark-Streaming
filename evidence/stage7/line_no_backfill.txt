@@ -1,0 +1,4 @@
+2026-12-17 line_no backfill (rows written before the wholetext fix):
+  shopper_events rows corrected: 58278
+  quarantine_events rows corrected: 627
+  pre-fix events still on line 1 (genuinely the first line of a headerless file): 12

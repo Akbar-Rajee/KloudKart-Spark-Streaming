@@ -1,0 +1,47 @@
+{
+  "mode": "files",
+  "a": [
+    "kloudkart",
+    null
+  ],
+  "b": [
+    "kloudkart_load_poller",
+    null
+  ],
+  "events": [
+    59163,
+    59163
+  ],
+  "only_in_a": 0,
+  "only_in_b": 0,
+  "only_sample": [],
+  "column_differences": {},
+  "quarantine_same": true,
+  "quarantine": [
+    642,
+    642
+  ],
+  "totals_events_purchases_value": [
+    [
+      59163,
+      1793,
+      "4086509.87"
+    ],
+    [
+      59163,
+      1793,
+      "4086509.87"
+    ]
+  ],
+  "scoreboard_mismatch_rows": [
+    0,
+    0
+  ],
+  "files_same": true,
+  "files": [
+    544,
+    544
+  ],
+  "scoreboard_same": true,
+  "AGREE": true
+}
