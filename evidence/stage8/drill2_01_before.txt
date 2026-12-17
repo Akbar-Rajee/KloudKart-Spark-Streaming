@@ -1,0 +1,16 @@
+2026-12-17T15:01:27Z step 1: before numbers
+-[ RECORD 1 ]---------+--------------------
+taken_at_utc          | 2026-12-17 15:01:29
+raw_events            | 66282
+raw_purchases         | 2012
+raw_purchase_value    | 4577677.14
+sb_views              | 55408
+sb_carts              | 8862
+sb_purchases          | 2012
+sb_purchase_value     | 4577677.14
+quarantined           | 723
+files_read            | 646
+batches               | 135
+duplicates_rejected   | 7419
+scoreboard_mismatches | 0
+

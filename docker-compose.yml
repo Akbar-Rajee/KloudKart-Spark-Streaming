@@ -21,7 +21,7 @@
 
 services:
   db:
-    image: postgres:16
+    image: postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a  # pinned by digest: a re-pushed tag cannot change it
     container_name: kloudkart_analytics
     environment:
       POSTGRES_DB:       ${POSTGRES_DB:-kloudkart}
@@ -93,7 +93,7 @@ services:
   # Inside the compose network: redpanda:9092. From your machine (the event
   # generator): localhost:${REDPANDA_KAFKA_PORT}.
   redpanda:
-    image: redpandadata/redpanda:v26.2.3
+    image: redpandadata/redpanda:v26.2.3@sha256:9e83cfa99278f30d0133271c26bf670cd69c94ffa6ba0b42830dd0c3bd9dcfd9
     profiles: ["kafka"]
     cpus: 1
     mem_limit: 1536m
@@ -118,7 +118,7 @@ services:
   # Optional: a local mail catcher, one way to deliver the freshness alert
   # without a real mail server. SMTP on mailpit:1025 inside the network.
   mailpit:
-    image: axllent/mailpit:v1.31.3
+    image: axllent/mailpit:v1.31.3@sha256:ed9b00c609e77e99c79b93f1178255ebc271868920f2c69a8d166bd5634ed10d
     profiles: ["alerts"]
     cpus: 0.5
     mem_limit: 256m

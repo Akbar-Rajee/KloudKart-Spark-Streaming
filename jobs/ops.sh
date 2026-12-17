@@ -8,9 +8,30 @@
 #   docker compose exec spark bash /opt/kloudkart/jobs/ops.sh kill      # hard kill -9 (drills only)
 #   docker compose exec spark bash /opt/kloudkart/jobs/ops.sh logs      # last batches
 #
-# Pass settings with -e, e.g.  docker compose exec -e QUERY_NAME=shopper_events_v2 spark bash ... start
-set -u
-QUERY_NAME="${QUERY_NAME:-shopper_events_v1}"
+# By default every command acts on the ACTIVE version recorded in the database
+# (kloudkart.active_version, switched with sql/set_active_version.sql), so after a
+# cutover nobody has to remember a -e flag. Pass -e QUERY_NAME=... only to act on
+# another version on purpose (load tests, rollback); the job's own guard still
+# refuses to START a version that is not the active one.
+set -euo pipefail
+# Under pipefail, `tail ... | grep -q` can fail even when grep matched (grep exits at
+# the first match and tail dies of SIGPIPE), so matches below read from <(tail ...).
+if [ -z "${QUERY_NAME:-}" ]; then
+  ACTIVE="$(python3 - 2>/dev/null <<'PY'
+try:
+    import psycopg
+    with psycopg.connect(connect_timeout=5) as c:   # PG* variables from .env
+        row = c.execute("SELECT query_name, scoreboard_version FROM kloudkart.active_version").fetchone()
+        print(*row)
+except Exception:
+    pass                                            # no table yet, or database down: fall back below
+PY
+)" || ACTIVE=""
+  QUERY_NAME="${ACTIVE%% *}"
+  if [ -n "$QUERY_NAME" ]; then export SCOREBOARD_VERSION="${SCOREBOARD_VERSION:-${ACTIVE##* }}"; fi
+  QUERY_NAME="${QUERY_NAME:-shopper_events_v1}"
+fi
+export QUERY_NAME
 LOG_DIR="${LOG_DIR:-/opt/kloudkart/logs}"
 JOB=/opt/kloudkart/jobs/stream_events.py
 OUT="$LOG_DIR/${QUERY_NAME}.stdout"
@@ -33,14 +54,20 @@ case "${1:-status}" in
     nohup spark-submit "$JOB" >> "$OUT" 2>&1 &
     for i in $(seq 1 60); do
       sleep 2
-      if tail -n +"$((BEFORE + 1))" "$OUT" | grep -q '"event": "query_started"'; then
+      if grep -q '"event": "query_started"' <(tail -n +"$((BEFORE + 1))" "$OUT"); then
         echo "started: $QUERY_NAME (pid $(pids | head -1)); log: logs/${QUERY_NAME}.log"
         exit 0
       fi
-      if tail -n +"$((BEFORE + 1))" "$OUT" | grep -q '"result": "REFUSED"'; then
-        echo "REFUSED by the checkpoint guard:"
-        tail -n +"$((BEFORE + 1))" "$OUT" | grep '"result": "REFUSED"' | sed 's/.*"reason": "\([^"]*\)".*/  \1/'
-        echo "  -> runbook.md, section 'Checkpoint: deleted, lost or out of step'"
+      if grep -q '"result": "REFUSED"' <(tail -n +"$((BEFORE + 1))" "$OUT"); then
+        REF="$(grep '"result": "REFUSED"' <(tail -n +"$((BEFORE + 1))" "$OUT") | tail -1)"
+        GUARD="$(echo "$REF" | sed 's/.*"event": "\([a-z_]*\)".*/\1/')"
+        echo "REFUSED by the ${GUARD//_/ }:"
+        echo "$REF" | sed 's/.*"reason": "\([^"]*\)".*/  \1/'
+        if [ "$GUARD" = active_version_guard ]; then
+          echo "  -> runbook.md, section 6 (Drill 2): start the active version, or switch it deliberately"
+        else
+          echo "  -> runbook.md, section 'Checkpoint: deleted, lost or out of step'"
+        fi
         exit 3
       fi
       if [ -z "$(pids)" ]; then
@@ -63,14 +90,20 @@ case "${1:-status}" in
     P="$(pids)"
     if [ -z "$P" ]; then echo "not running"; exit 0; fi
     echo "$(date -u +%FT%TZ) ops.sh kill -9 pid $P" | tee -a "$OUT"
-    pkill -9 -f "SparkSubmit.*stream_events.py"
+    pkill -9 -f "SparkSubmit.*stream_events.py" || true   # may have died on its own meanwhile
     pkill -9 -f "python3.*stream_events.py" 2>/dev/null || true
     echo "killed" ;;
 
   status)
     P="$(pids)"
     echo "process : ${P:+running (pid $(echo $P | tr '\n' ' '))}${P:-NOT RUNNING}"
-    [ -f "$STATUS" ] && echo "status  : $(tr -d '\n' < "$STATUS" | sed 's/  */ /g')"
+    if [ -f "$STATUS" ]; then
+      # the status file is written by the job itself, so after a crash it still says
+      # "running": label it, so nobody trusts a dead job's last words
+      AGE=$(( $(date +%s) - $(stat -c %Y "$STATUS") ))
+      if [ -n "$P" ]; then LABEL="status  :"; else LABEL="LAST status the job wrote (${AGE} s ago; job not running, so STALE):"; fi
+      echo "$LABEL $(tr -d '\n' < "$STATUS" | sed 's/  */ /g')"
+    fi
     python3 - <<'PY'
 import os, psycopg
 q = os.environ.get("QUERY_NAME", "shopper_events_v1")
@@ -87,7 +120,7 @@ PY
 
   logs)
     grep -E '"event": "(batch_committed|batch_skipped|query_failed|query_started|job_start|job_stopped|giving_up)' \
-      "$LOG_DIR/${QUERY_NAME}.log" | tail -n "${2:-10}" ;;
+      "$LOG_DIR/${QUERY_NAME}.log" | tail -n "${2:-10}" || echo "(no batch lines yet in logs/${QUERY_NAME}.log)" ;;
 
   *) echo "usage: ops.sh start|stop|kill|status|logs [n]"; exit 2 ;;
 esac

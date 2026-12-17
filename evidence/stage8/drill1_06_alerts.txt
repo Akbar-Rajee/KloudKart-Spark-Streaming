@@ -1,0 +1,46 @@
+{"ts": "2026-12-17T12:14:37+00:00", "event": "alert_sent", "kind": "RESOLVED", "subject": "[RESOLVED] Kloud Kart live numbers fresh again (was down 3m46s, worst 224s)"}
+{"ts": "2026-12-17T14:40:34+00:00", "event": "alert_sent", "kind": "FIRING", "subject": "[FIRING] Kloud Kart live numbers are 46s behind (target 30s)"}
+{"ts": "2026-12-17T14:45:49+00:00", "event": "alert_sent", "kind": "RESOLVED", "subject": "[RESOLVED] Kloud Kart live numbers fresh again (was down 5m16s, worst 312s)"}
+14:39:11 OK lag 0.0 waiting 0
+14:39:22 OK lag 0.0 waiting 0
+14:39:33 OK lag 0.0 waiting 0
+14:39:46 OK lag 0.0 waiting 0
+14:39:57 OK lag 11.9 waiting 4
+14:40:09 OK lag 23.2 waiting 8
+14:40:21 OK lag 35.0 waiting 12
+14:40:33 OK lag 46.4 waiting 16
+14:40:34 alert_sent FIRING
+14:40:45 FIRING lag 59.6 waiting 20
+14:40:56 FIRING lag 71.0 waiting 24
+14:41:09 FIRING lag 81.9 waiting 28
+14:41:21 FIRING lag 94.3 waiting 32
+14:41:32 FIRING lag 106.6 waiting 36
+14:41:43 FIRING lag 118.1 waiting 40
+14:41:55 FIRING lag 129.2 waiting 43
+14:42:06 FIRING lag 140.5 waiting 47
+14:42:17 FIRING lag 152.0 waiting 51
+14:42:29 FIRING lag 163.0 waiting 55
+14:42:41 FIRING lag 174.5 waiting 58
+14:42:52 FIRING lag 186.3 waiting 62
+14:43:04 FIRING lag 198.0 waiting 66
+14:43:15 FIRING lag 209.5 waiting 70
+14:43:27 FIRING lag 221.3 waiting 74
+14:43:38 FIRING lag 232.8 waiting 78
+14:43:50 FIRING lag 244.1 waiting 80
+14:44:02 FIRING lag 255.3 waiting 80
+14:44:13 FIRING lag 267.7 waiting 80
+14:44:25 FIRING lag 275.8 waiting 77
+14:44:36 FIRING lag 281.7 waiting 77
+14:44:48 FIRING lag 293.2 waiting 77
+14:45:00 FIRING lag 304.3 waiting 77
+14:45:11 FIRING lag 312.3 waiting 0
+14:45:26 FIRING lag 0.0 waiting 0
+14:45:37 FIRING lag 0.0 waiting 0
+14:45:49 FIRING lag 0.0 waiting 0
+14:45:49 alert_sent RESOLVED
+14:46:02 OK lag 0.0 waiting 0
+14:46:14 OK lag 0.0 waiting 0
+14:46:26 OK lag 0.0 waiting 0
+14:46:38 OK lag 0.0 waiting 0
+14:46:49 OK lag 0.0 waiting 0
+14:47:01 OK lag 0.0 waiting 0

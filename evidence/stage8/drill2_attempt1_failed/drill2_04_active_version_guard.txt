@@ -1,0 +1,14 @@
+2026-12-17T14:58:07Z step 4: declare v2 the active version
+    query_name     | scoreboard_version |            set_at             |                    note                     
+-------------------+--------------------+-------------------------------+---------------------------------------------
+ shopper_events_v2 | v2                 | 2026-12-17 14:58:09.070049+00 | Drill 2 cutover: unique shoppers and buyers
+(1 row)
+
+UPDATE 1
+2026-12-17T14:58:09Z step 4b: MISTAKE TEST - someone runs plain 'ops start' (v1): must be refused
+/opt/kloudkart/jobs/ops.sh: line 12: set: -: invalid option
+set: usage: set [-abefhkmnptuvxBCHP] [-o option-name] [--] [arg ...]
+/opt/kloudkart/jobs/ops.sh: line 19: $'\r': command not found
+/opt/kloudkart/jobs/ops.sh: line 22: syntax error near unexpected token `$'in\r''
+/opt/kloudkart/jobs/ops.sh: line 22: `case "${1:-status}" in'
+exit code: 2

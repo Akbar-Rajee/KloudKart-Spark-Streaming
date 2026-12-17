@@ -1,0 +1,2 @@
+entries in landing/: 627 (624 events_*.csv); scandir 0.009s; stat all csv 2.248s
+subfolders (files inside): {'load': 5739, '_archive': 1161, '_diag': 800}

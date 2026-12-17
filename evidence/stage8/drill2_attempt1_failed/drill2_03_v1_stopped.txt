@@ -1,0 +1,13 @@
+2026-12-17T14:57:58Z step 3: stop v1
+/opt/kloudkart/jobs/ops.sh: line 12: set: -: invalid option
+set: usage: set [-abefhkmnptuvxBCHP] [-o option-name] [--] [arg ...]
+/opt/kloudkart/jobs/ops.sh: line 19: $'\r': command not found
+/opt/kloudkart/jobs/ops.sh: line 22: syntax error near unexpected token `$'in\r''
+/opt/kloudkart/jobs/ops.sh: line 22: `case "${1:-status}" in'
+2026-12-17T14:57:59Z v1 stopped
+v1 last batch: 131
+v1 checkpoint last commit: 131
+raw events at v1 stop: 64951
+files in manifest at v1 stop: 627
+v1 board at stop: 468 cells, views 54309, carts 8680, purchases 1962, value GHS 4484229.34
+v1_stop_utc: 2026-12-17 14:58:07.548585+00

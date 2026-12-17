@@ -1,0 +1,19 @@
+2026-12-17T14:39:44Z feed start: 80 new files (normal pace, 1 per 3 s) from _diag/normal index 265
+{
+  "killed_at_utc": "2026-12-17T14:40:34.653887+00:00",
+  "db_session": {
+    "pid": 19278,
+    "state": "active",
+    "transaction_started": "2026-12-17T14:40:34.647863+00:00",
+    "transaction_age_s": 0.004,
+    "statement": "\nCREATE TEMP TABLE stg_events (\n    event_id text, event_time timestamptz, event_type text"
+  },
+  "checkpoint_offsets_last": 129,
+  "checkpoint_commits_last": 128,
+  "batch_in_flight": 129,
+  "ops_kill_output": "2026-12-17T14:40:34Z ops.sh kill -9 pid 33442\nkilled",
+  "db_session_gone_after_3s": true,
+  "in_flight_batch_in_batch_log_after_kill": 0
+}
+2026-12-17T14:40:38Z kill watcher done; waiting for the alert
+2026-12-17T14:46:07Z alert seen (or 300 s timeout)

@@ -1,0 +1,40 @@
+# Stage 8 evidence: incident drills
+
+Run 2026-12-17 on the live pipeline with a live feed. Machine: streaming container 2 CPU / 4 GiB; PostgreSQL 16; host i7-10510U, 31 GB, Windows 11 + Docker Desktop.
+
+## Drill 1: the job dies mid-batch (postmortem: `postmortem.md`)
+| Step | Result | File |
+|---|---|---|
+| State before | job running (v1), 59,163 events, 544 files, scoreboard mismatches 0 | `drill1_00_initial_state.txt`, `drill1_01_snapshot_before.txt` |
+| Failure | live feed of 80 new files; `kill -9` at 14:40:34.654, **6 ms after batch 129 opened its database transaction** | `drill1_02_kill.txt` |
+| In flight | batch 129 = 3 files (`events_800265…267`); Spark had planned it (`offsets/129`) but not finished it (`commits/` ends at 128); the transaction rolled back (batch 129 absent from `batch_log`) | `drill1_02_kill.txt`, `drill1_04_in_flight.txt` |
+| Recovery | runbook §5 followed word for word in PowerShell: status → save log → `ops start` (86 s) → logs | `drill1_03_recovery.txt` |
+| Replay | batch 129 re-run with the same 3 files, written once (284 inserted); 77 outage files in batch 130 (5,282 inserted) | `drill1_04_in_flight.txt` |
+| Proof | `RECONCILIATION PASS`: 624 files, 64,729 events = 59,163 + 5,566; 0 wrong source lines; scoreboard mismatches 0 | `drill1_05_reconcile.txt`, `drill1_07_snapshot_after.txt` |
+| Alert | FIRING 14:40:34 → RESOLVED 14:45:49 ("down 5m16s, worst 312s") | `drill1_06_alerts.txt` |
+| Root of the slowness | listing 624 files: 10–28 s per trigger; 3.6 ms per file just to read file details over the mounted folder | `drill1_08_listing_probe.txt` |
+
+## Drill 2: a change the checkpoint can't absorb
+**The change:** unique shoppers and unique buyers per category per minute. Distinct counts can't be added batch by batch, so the job needs new state (shoppers already counted per minute) and the history must be rebuilt from the raw events. **Shipped as a new version** `shopper_events_v2` (new checkpoint) with scoreboard v2 (`sql/004_scoreboard_v2.sql`, `jobs/common/pg_sink.py` `_SCOREBOARD_V2`).
+
+| Step | Result | File |
+|---|---|---|
+| Tested first | on a scratch database: incremental distinct counts = full recount over 360 files; rebuild = live writer; a re-upload changes nothing (0 inserted, 7,376 duplicates) | `drill2_00_pretest.txt` |
+| Attempt 1 (failed) | `ops.sh` had Windows line endings, so stop/start failed and the script carried on: views switched to a v2 board missing 1,331 events for ~5 min; nothing lost | `drill2_attempt1_failed/README.md` |
+| Before | 66,282 events; v1 board 55,408 views, 8,862 carts, 2,012 purchases | `drill2_01_before.txt`, `drill2_03_v1_stopped.txt` |
+| Old checkpoint | v1 stopped cleanly at batch 135; checkpoint untouched (kept 7 days for rollback) | `drill2_03_v1_stopped.txt` |
+| One writer | v2 declared active; **a plain `ops start` of v1 was refused** (exit 3, "the database says shopper_events_v2 … is the active version") | `drill2_04_active_version_guard.txt` |
+| History | v2 started (empty checkpoint), re-read all 686 files: 80,751 duplicates rejected, **0 inserted**; board rebuilt from raw (mismatch 0); analyst views switched in one transaction | `drill2_05_start_rebuild_cutover.txt`, `drill2_09_switchover_proof.txt` |
+| Proof | `RECONCILIATION PASS` on v2 (686 files); then 20 new files through v2: PASS again (706 files, 67,746 events) | `drill2_06_reconcile_v2.txt`, `drill2_08_reconcile_after_new_events.txt` |
+| Nothing doubled, nothing skipped | raw now 67,746 = 66,282 at v1 stop + 1,464 inserted by v2 (**unexplained 0**); v2 board = v1 board at stop + v2 inserts (views 55,408 + 1,187 = 56,595; carts 8,862 + 226 = 9,088; purchases 2,012 + 51 = 2,063); all 46 files that landed during the switch loaded | `drill2_09_switchover_proof.txt` |
+| Freshness cost | no job ran from 15:02:16 to v2's first commit at 15:04:11: files landed then waited up to 159 s; normal again by 15:12 (18–31 s, listing-bound) | `drill2_09_switchover_proof.txt` |
+
+## Fixes made because of the drills
+| Gap found | Fix | Where |
+|---|---|---|
+| `ops status` showed a dead job's status as `"state": "running"` | labelled `LAST status … STALE` with its age | `jobs/ops.sh` |
+| Alert email could not tell dead from slow, and read a hard-coded v1 status file | shows the active job's heartbeat age; "PROBABLY NOT RUNNING OR HUNG" after 30 s | `jobs/freshness_monitor.py`, `monitor_job_state_test.txt` |
+| A new version re-reading old files would look like hours of delay | latency measured on files new to the database only | `jobs/common/pg_sink.py` |
+| After a cutover, a plain `ops start` would start the old version | `active_version` table + guard in the job; `ops` and `reconcile` follow the active version by default | `sql/004_scoreboard_v2.sql`, `jobs/stream_events.py`, `jobs/ops.sh`, `jobs/reconcile.py` |
+| A view can't lose columns, so re-running `003_views.sql` couldn't roll back | drop-and-create in one transaction | `sql/003_views.sql` |
+| Runbook said start-up takes ~30 s; it takes ~90 s | runbook §2, §5, §6 rewritten from the drills | `runbook.md` |

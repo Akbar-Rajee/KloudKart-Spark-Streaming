@@ -56,9 +56,10 @@ fstats = (classified.groupBy("source_file")
                F.count("*").alias("lines"),
                F.sum((F.col("line_kind") == "data").cast("int")).alias("data_lines"),
                F.min("landed_at").alias("landed_at")))
+EXTRA_COLUMN_TOKENS = 13   # a data row with 13 fields = the export's extra column (data_findings.md)
 f = fstats.agg(F.count("*").alias("files"),
                F.sum(1 - F.col("has_header")).alias("headerless"),
-               F.sum((F.col("expected_tokens") == 13).cast("int")).alias("extra_column"),
+               F.sum((F.col("expected_tokens") == EXTRA_COLUMN_TOKENS).cast("int")).alias("extra_column"),
                F.sum("lines").alias("physical_lines"),
                F.sum("data_lines").alias("data_lines"),
                F.min("landed_at").alias("first_landed"),
@@ -66,7 +67,7 @@ f = fstats.agg(F.count("*").alias("files"),
                F.min("data_lines").alias("min_rows"),
                F.max("data_lines").alias("max_rows")).first().asDict()
 f["header_lines"] = f["physical_lines"] - f["data_lines"]
-f["headerless_and_extra"] = fstats.filter((F.col("has_header") == 0) & (F.col("expected_tokens") == 13)).count()
+f["headerless_and_extra"] = fstats.filter((F.col("has_header") == 0) & (F.col("expected_tokens") == EXTRA_COLUMN_TOKENS)).count()
 span = (f["last_landed"] - f["first_landed"]).total_seconds()
 f["span_seconds"] = span
 f["first_landed"], f["last_landed"] = str(f["first_landed"]), str(f["last_landed"])
@@ -199,13 +200,14 @@ out["duplicates"]["conflict_resend_gap_minutes"] = gap.agg(F.min("m"), F.expr("p
 
 # ------------------------------------------------------------- lateness
 lat = first_occ.withColumn("late_s", F.col("landed_at").cast("double") - F.col("event_time").cast("double"))
-bucket = (F.when(F.col("late_s") < 0, "a) event after landing (clock skew)")
-          .when(F.col("late_s") <= 30, "b) 0-30 s")
-          .when(F.col("late_s") <= 120, "c) 30 s-2 min")
-          .when(F.col("late_s") <= 1800, "d) 2-30 min")
-          .when(F.col("late_s") <= 7200, "e) 30 min-2 h")
-          .when(F.col("late_s") <= 86400, "f) 2-24 h")
-          .otherwise("g) > 24 h"))
+# upper bound of each lateness bucket in seconds; 30 s is the freshness promise,
+# 30 min the settle threshold (ADR-003)
+LATENESS_BUCKETS_S = [(30, "b) 0-30 s"), (120, "c) 30 s-2 min"), (1800, "d) 2-30 min"),
+                      (7200, "e) 30 min-2 h"), (86400, "f) 2-24 h")]
+bucket = F.when(F.col("late_s") < 0, "a) event after landing (clock skew)")
+for upper_s, label in LATENESS_BUCKETS_S:
+    bucket = bucket.when(F.col("late_s") <= upper_s, label)
+bucket = bucket.otherwise("g) > 24 h")
 out["lateness"] = kv(lat.groupBy(bucket.alias("b")).agg(F.count("*").alias("n")), "b")
 out["lateness_by_format"] = rows(lat.groupBy("time_format", bucket.alias("b")).agg(F.count("*").alias("n")), "time_format", "b")
 out["lateness_pct"] = lat.agg(*[F.expr(f"percentile(late_s, {p})").alias(f"p{int(p*1000)/10}")
@@ -226,8 +228,9 @@ out["purchase_value_ghs_distinct_events"] = str(first_occ.filter("event_type='pu
 
 out["catalogue_for_seed"] = rows(catalogue, "product_id")
 dest = os.path.join(os.path.dirname(folder.rstrip("/")), f"profile_{label}.json")
-with open(dest, "w") as fh:
+with open(dest + ".tmp", "w", encoding="utf-8") as fh:   # temp file + rename: never a half-written profile
     json.dump(out, fh, indent=2, default=str)
+os.replace(dest + ".tmp", dest)
 print(f"PROFILE WRITTEN {dest}")
 print(json.dumps(out["reconciliation"], indent=2))
 spark.stop()

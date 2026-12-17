@@ -1,0 +1,2 @@
+db up   -> shopper_events_v2: running (heartbeat 4 s ago, restarts 0)
+db down -> shopper_events_v2: running (heartbeat 4 s ago, restarts 0)

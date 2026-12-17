@@ -1,0 +1,11 @@
+2026-12-17T15:20:25Z ops.sh strict-mode test: plain stop / start (no -e), active version v2
+stop requested: finishing the batch in flight...
+stopped cleanly
+exit 0
+process : NOT RUNNING
+LAST status before the job died (2 s ago, STALE): { "query_name": "shopper_events_v2", "state": "stopped", "re
+write /dev/stdout: The pipe is being closed.
+started: shopper_events_v2 (pid 37896); log: logs/shopper_events_v2.log
+exit 0
+process : running (pid 37896 )37896
+write /dev/stdout: The pipe is being closed.

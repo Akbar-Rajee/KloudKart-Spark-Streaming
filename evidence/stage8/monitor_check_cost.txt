@@ -1,0 +1,5 @@
+freshness monitor, one check, 706 files in landing/ (container 0.25 CPU / 256 MiB, Windows bind mount)
+before (stat every file): 0.87 s, 0.83 s
+after  (cache of loaded names): first check 0.01 s, then 0.009 s, 0.010 s
+same answer: True {'lag_s': 0.0, 'files_waiting': 0, 'oldest_waiting_file': None}
+waiting-file test: 3 loaded + 1 unloaded file landed 45 s ago -> {'files_waiting': 1, 'oldest_waiting_file': 'events_999999_20261217T000000.csv', 'oldest_waiting_s': 45.0} | stable on 2nd check: True

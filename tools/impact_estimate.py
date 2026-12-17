@@ -18,7 +18,7 @@ from pathlib import Path
 
 folder = Path(sys.argv[1])
 cat = {}
-if len(sys.argv) > 2:
+if sys.argv[2:]:                      # optional second argument: the catalogue JSON
     for r in json.loads(Path(sys.argv[2]).read_text())["catalogue_for_seed"]:
         cat[int(r["product_id"])] = (r["catalogue_category"], float(r["list_price_ghs"]))
 
@@ -61,8 +61,10 @@ for f in files:
         all_rows.append((f.name, landed, expected, r))
 
 
+EVENT_TYPE_COL = 6   # event_type is the 7th column of the feed's CSV header
+
 def is_purchase(r):
-    return len(r) > 6 and r[6].strip().lower() in BUY
+    return len(r) > EVENT_TYPE_COL and r[EVENT_TYPE_COL].strip().lower() in BUY
 
 
 def good(r, expected):

@@ -1,0 +1,14 @@
+Scoreboard v2 tested on a scratch database (kloudkart_v2test) before the drill, 2026-12-17 ~14:53 UTC.
+Machine: spark container 2 CPU / 4 GiB; PostgreSQL 16; host i7-10510U, 31 GB.
+Loader: jobs/poller.py with SCOREBOARD_VERSION=v2 (same PgSink SQL the Spark job uses).
+
+1. 180 files (load step x3, cohort Load_x3), many batches:
+   raw 14,619 | board events 14,619, shoppers 8,140, buyers 419 | v_scoreboard_mismatch_v2 rows: 0
+2. +180 files (cohort Load_x3f, flash sale):
+   raw 44,382 | board events 44,382, shoppers 23,743, buyers 1,303 | mismatch 0
+   -> distinct counts maintained batch by batch equal a full recount (count DISTINCT session_id)
+3. rebuild_scoreboard_v2.sql on top: before = after (289 cells, 37,316 views, 1,307 purchases,
+   23,743 shoppers, 1,303 buyers); mismatched_cells_must_be_0 = 0 -> rebuild and live writer agree
+4. Re-upload: event_generator.py --replay of the x3 files under new names, loaded as query v2test_c:
+   0 inserted, 7,376 duplicates rejected; raw 44,382 -> 44,382; shoppers 23,743 -> 23,743;
+   buyers 1,303 -> 1,303; mismatch 0

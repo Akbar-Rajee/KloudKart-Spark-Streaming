@@ -168,9 +168,10 @@ KloudKart-Spark-Streaming/
 - **Result:** `load_test_report.md` (14 steps), `decisions/ADR-006-is-spark-justified.md`: Spark holds 30 s to ×3, fails a ×3 flash sale (p95 29.7 s, 9 files late) and beyond (p95 300 s at ×40); bottleneck is file-source listing (to 112 s), not CPU; `cleanSource=archive` halves ×10, no help at ×40. Poller (same writer, identical rows at every step) p95 ≤ 10.4 s to ×40 at ~11% of one CPU, 32 MiB. Verdict: Spark not justified at this volume. Also: Spark `wholetext` bug found and fixed (58,278 rows repaired, reconciler lineage check added); `ARCHITECTURE.md` added.
 
 ### Stage 8 — Incident drills (instructor-timed) → `postmortem.md`
-- [ ] Drill 1: recover via runbook, reconcile, explain what was in flight
-- [ ] Drill 2: ship the scoreboard change deliberately (new checkpoint, rebuild history from the raw table, prove switch-over)
-- [ ] Blameless post-mortem: timeline from logs, detection time, impact, contributing factors, owned actions
+- [x] Drill 1: recover via runbook, reconcile, explain what was in flight
+- [x] Drill 2: ship the scoreboard change deliberately (new checkpoint, rebuild history from the raw table, prove switch-over)
+- [x] Blameless post-mortem: timeline from logs, detection time, impact, contributing factors, owned actions
+- **Result:** `evidence/stage8/SUMMARY.md`, `postmortem.md`. Drill 1: killed 6 ms into batch 129's transaction, rolled back whole, replayed once; reconcile PASS (624 files, 64,729 events). Drill 2: unique shoppers/buyers shipped as v2 (new checkpoint, history rebuilt from raw, one-active-version guard refused a mistaken v1 start); switch-over unexplained events 0; reconcile PASS (706 files). Six gaps fixed (stale status, dead-vs-slow alert, re-read latency, active-version guard, view rollback, runbook timings). Attempt 1 of Drill 2 failed on CRLF line endings: recorded, not hidden.
 
 ### Stage 9 — Improvement + memo
 - [ ] One improvement (candidate: **live cart-abandonment / conversion alert per category** — exactly what Nana missed in last month's phone-accessories sale)

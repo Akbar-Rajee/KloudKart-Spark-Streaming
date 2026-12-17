@@ -40,6 +40,8 @@ ap.add_argument("--query", default=None, help="limit C7 to one query name")
 ap.add_argument("--wait", type=int, default=90,
                 help="with --all: seconds to wait for the job to load every file on disk "
                      "before taking the snapshot (default 90)")
+ap.add_argument("--scoreboard", choices=("v1", "v2"), default=None,
+                help="which scoreboard C5 checks; default: the active version's (kloudkart.active_version)")
 ap.add_argument("--out", default=None, help="also write the JSON result here")
 ap.add_argument("--all", action="store_true",
                 help="expect EVERY file on disk to be loaded (use once the feed has stopped "
@@ -79,6 +81,14 @@ if args.all:
 # run cannot make the manifest and the event counts disagree
 conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
 cur = conn.cursor()
+if args.scoreboard is None:
+    cur.execute("SELECT to_regclass('kloudkart.active_version') IS NOT NULL")
+    if cur.fetchone()[0]:
+        cur.execute("SELECT scoreboard_version FROM kloudkart.active_version")
+        row = cur.fetchone()
+        args.scoreboard = row[0] if row else "v1"
+    else:                                   # database predates sql/004
+        args.scoreboard = "v1"
 cur.execute("SET search_path = kloudkart, public")
 cur.execute("SELECT product_id, category FROM ref_product")
 CATALOGUE = dict(cur.fetchall())
@@ -225,11 +235,14 @@ check("C4_purchases_per_day", not pdiff,
       per_day={d: {"purchases": exp_p[d], "value_ghs": str(exp_v[d])} for d in sorted(exp_p)}, differences=pdiff)
 
 # C5 scoreboard vs raw
-cur.execute("SELECT count(*) FROM v_scoreboard_mismatch")
+SB_TABLE, SB_MISMATCH = {"v1": ("scoreboard_minute", "v_scoreboard_mismatch"),
+                         "v2": ("scoreboard_minute_v2", "v_scoreboard_mismatch_v2")}[args.scoreboard]
+cur.execute(f"SELECT count(*) FROM {SB_MISMATCH}")
 mm = cur.fetchone()[0]
-cur.execute("SELECT coalesce(sum(views+add_to_carts+purchases),0), coalesce(sum(purchases),0) FROM scoreboard_minute")
+cur.execute("SELECT coalesce(sum(views+add_to_carts+purchases),0), coalesce(sum(purchases),0) "
+            f"FROM {SB_TABLE}")
 sb_total, sb_purch = cur.fetchone()
-check("C5_scoreboard_equals_raw", mm == 0 and sb_total == len(db_ids), mismatched_cells=mm,
+check("C5_scoreboard_equals_raw", mm == 0 and sb_total == len(db_ids), scoreboard=args.scoreboard, mismatched_cells=mm,
       scoreboard_events=int(sb_total), raw_events=len(db_ids), scoreboard_purchases=int(sb_purch))
 
 # C6 files read whole
@@ -258,6 +271,9 @@ result["all_pass"] = all(c["pass"] for c in result["checks"].values())
 text = json.dumps(result, indent=2, default=str)
 print(text)
 if args.out:
-    Path(args.out).write_text(text)
+    # temp file + rename: a reader never sees a half-written result
+    tmp = Path(args.out).with_suffix(".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(args.out)
 print("RECONCILIATION", "PASS" if result["all_pass"] else "FAIL", file=sys.stderr)
 sys.exit(0 if result["all_pass"] else 1)

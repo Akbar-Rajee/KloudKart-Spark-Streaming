@@ -39,6 +39,7 @@ TRIGGER_SECONDS = float(os.environ.get("TRIGGER_SECONDS", "5"))
 MAX_FILES = int(os.environ.get("MAX_FILES_PER_TRIGGER", "500"))
 MIN_AGE_S = float(os.environ.get("MIN_AGE_S", "1"))
 SETTLE_MINUTES = int(os.environ.get("SETTLE_MINUTES", "30"))
+SCOREBOARD_VERSION = os.environ.get("SCOREBOARD_VERSION", "v1")  # v1 | v2 (sql/004)
 CATALOGUE_REFRESH_S = 300
 STOP_FILE = os.path.join(LOG_DIR, f"STOP_{QUERY_NAME}")
 
@@ -52,9 +53,10 @@ stopping = {"flag": False}
 signal.signal(signal.SIGTERM, lambda *_: stopping.update(flag=True))
 
 
-def main():
+def main():  # noqa: PLR0915 - one polling loop with its setup; splitting it would scatter the stop/skip logic
     sink = PgSink({k.lower()[2:]: os.environ[k] for k in ("PGHOST", "PGPORT", "PGUSER", "PGPASSWORD")}
-                  | {"dbname": os.environ["PGDATABASE"]}, QUERY_NAME, SETTLE_MINUTES)
+                  | {"dbname": os.environ["PGDATABASE"]}, QUERY_NAME, SETTLE_MINUTES,
+                  scoreboard_version=SCOREBOARD_VERSION)
 
     def load_seen():
         conn = sink._connect()

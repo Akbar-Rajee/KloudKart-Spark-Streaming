@@ -1,0 +1,21 @@
+2026-12-17T15:01:29Z step 2: migrations (safe while v1 runs)
+SET
+BEGIN
+DROP VIEW
+CREATE VIEW
+CREATE VIEW
+CREATE VIEW
+CREATE VIEW
+CREATE VIEW
+COMMIT
+SET
+NOTICE:  relation "scoreboard_sessions_v2" already exists, skipping
+CREATE TABLE
+NOTICE:  relation "scoreboard_minute_v2" already exists, skipping
+CREATE TABLE
+CREATE VIEW
+CREATE VIEW
+CREATE TABLE
+NOTICE:  relation "active_version" already exists, skipping
+INSERT 0 0
+t|shopper_events_v2|v2|2026-12-17 14:58:09.070049+00|Drill 2 cutover: unique shoppers and buyers

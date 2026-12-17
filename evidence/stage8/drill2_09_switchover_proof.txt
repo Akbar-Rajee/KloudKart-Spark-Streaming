@@ -1,0 +1,68 @@
+== Switch-over proof, Drill 2 (v1 stopped 15:02:16 UTC, v2 active 15:02:17, v2 started 15:02:33, views switched 15:03:23)
+-- 1. raw events now = raw at v1 stop (66,282, drill2_03_v1_stopped.txt) + what v2 inserted: nothing skipped, nothing doubled
+ raw_now | raw_at_v1_stop | inserted_by_v2 | unexplained_must_be_0 
+---------+----------------+----------------+-----------------------
+   67746 |          66282 |           1464 |                     0
+(1 row)
+
+-- 2. v2 board equals a recount from raw, including distinct shoppers and buyers
+ mismatched_cells_must_be_0 
+----------------------------
+                          0
+(1 row)
+
+-- 3. v2 board totals = v1 board at stop (55,408 views, 8,862 carts, 2,012 purchases) + v2 inserts by type
+ views | carts | purchases | shoppers | buyers 
+-------+-------+-----------+----------+--------
+ 56595 |  9088 |      2063 |    43060 |   2055
+(1 row)
+
+ v2_views | v2_carts | v2_purchases 
+----------+----------+--------------
+     1187 |      226 |           51
+(1 row)
+
+-- 4. every v2 batch: re-reads inserted nothing; new files only after the cutover
+ batch_id |         committed_at          | files | inserted | duplicates | worst_file_latency_s 
+----------+-------------------------------+-------+----------+------------+----------------------
+        0 | 2026-12-17 15:04:11.919168+00 |   500 |        0 |      57831 |                     
+        1 | 2026-12-17 15:04:25.307948+00 |   181 |        0 |      22125 |               158.95
+        2 | 2026-12-17 15:04:51.053504+00 |     5 |        0 |        795 |                91.22
+        3 | 2026-12-17 15:12:29.963087+00 |     2 |      168 |         16 |                18.80
+        4 | 2026-12-17 15:12:43.185435+00 |     5 |      329 |         51 |                25.99
+        5 | 2026-12-17 15:12:57.908518+00 |     4 |      227 |         40 |                25.59
+        6 | 2026-12-17 15:13:14.73412+00  |     5 |      395 |         28 |                30.33
+        7 | 2026-12-17 15:13:30.197212+00 |     4 |      345 |         53 |                30.55
+(8 rows)
+
+-- 5. files that landed while no job was running (v1 stop 15:02:16 -> v2 first commit): loaded, by whom
+    query_name     | files |        first_landed        |        last_landed         
+-------------------+-------+----------------------------+----------------------------
+ shopper_events_v2 |    46 | 2026-12-17 15:02:16.602+00 | 2026-12-17 15:13:08.721+00
+(1 row)
+
+-- 6. v1 left untouched for rollback: last batch and board unchanged since its stop
+ v1_last_batch 
+---------------
+           135
+(1 row)
+
+ v1_views | v1_purchases 
+----------+--------------
+    55408 |         2012
+(1 row)
+
+-- 7. what the analyst sees now (top categories this hour, new columns at the end)
+        category        | views | purchases | shopper_minutes | buyer_minutes 
+------------------------+-------+-----------+-----------------+---------------
+ Phones and Accessories | 16932 |       631 |           12707 |           628
+ Groceries              | 12976 |       454 |            9736 |           453
+ Appliances             | 12867 |       486 |            9708 |           483
+ Fashion                | 12743 |       456 |            9626 |           455
+(4 rows)
+
+ singleton |    query_name     | scoreboard_version |            set_at             |                    note                     
+-----------+-------------------+--------------------+-------------------------------+---------------------------------------------
+ t         | shopper_events_v2 | v2                 | 2026-12-17 15:02:17.661706+00 | Drill 2 cutover: unique shoppers and buyers
+(1 row)
+

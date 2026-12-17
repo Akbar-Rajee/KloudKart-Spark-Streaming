@@ -43,6 +43,6 @@ GROUP BY 1, 2;
 \set QUIET off
 SELECT 'before' AS board, * FROM before_totals
 UNION ALL
-SELECT 'after', count(*), sum(views), sum(purchases), sum(purchase_value_ghs) FROM kloudkart.scoreboard_minute;
+SELECT 'after', count(*), coalesce(sum(views), 0), coalesce(sum(purchases), 0), coalesce(sum(purchase_value_ghs), 0) FROM kloudkart.scoreboard_minute;
 SELECT count(*) AS mismatched_cells_must_be_0 FROM kloudkart.v_scoreboard_mismatch;
 COMMIT;

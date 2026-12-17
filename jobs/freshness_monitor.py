@@ -20,6 +20,7 @@ State is persisted, so a restarted monitor does not re-send.
 Delivery: email over SMTP (Mailpit in this lab) + one JSON line per check in
 logs/freshness_monitor.log (the log-based trail used in the post-mortem).
 """
+import contextlib
 import json
 import os
 import smtplib
@@ -42,7 +43,9 @@ SMTP_HOST = os.environ.get("SMTP_HOST", "mailpit")
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "1025"))
 MAIL_FROM = os.environ.get("ALERT_FROM", "pipeline-alerts@kloudkart.local")
 MAIL_TO = os.environ.get("ALERT_TO", "data-oncall@kloudkart.local")
-JOB_STATUS = LOG_DIR / "status_shopper_events_v1.json"
+DEFAULT_QUERY = os.environ.get("QUERY_NAME", "shopper_events_v1")
+RECENT_FILE_WINDOW_S = 86400   # only files from the last 24 h can be "waiting"; older ones were judged long ago
+HEARTBEAT_STALE_S = 30   # the job rewrites its status file every few seconds; older = not running or hung
 STATE_FILE = LOG_DIR / "alert_state.json"
 LOG_FILE = LOG_DIR / "freshness_monitor.log"
 
@@ -88,21 +91,30 @@ def connect():
                            password=os.environ["PGPASSWORD"], autocommit=True, connect_timeout=5)
 
 
+# Names already confirmed in file_manifest. A loaded file stays loaded (manifest rows
+# are never deleted), so each check only reads details of files not yet confirmed.
+# Without this, every check stat()-ed every file: 2.2 s for 624 files on the
+# Windows-mounted folder (evidence/stage8/drill1_08_listing_probe.txt), ~100 s for a
+# full day's ~28,800, longer than the 10 s check interval. Reset on monitor restart.
+_known_loaded: set[str] = set()
+
+
 def measure(conn):
     t = time.time()
-    on_disk = {}
-    for p in LANDING.glob("events_*.csv"):
-        try:
-            on_disk[p.name] = p.stat().st_mtime
-        except FileNotFoundError:
-            pass
-    recent = {n: m for n, m in on_disk.items() if t - m < 86400}
-    loaded = set()
-    if recent:
+    names = {e.name for e in os.scandir(LANDING)                   # names only: cheap
+             if e.name.startswith("events_") and e.name.endswith(".csv")}
+    _known_loaded.intersection_update(names)                       # forget files moved away
+    unconfirmed = names - _known_loaded
+    if unconfirmed:
         rows = conn.execute("SELECT source_file FROM kloudkart.file_manifest WHERE source_file = ANY(%s)",
-                            (list(recent),)).fetchall()
-        loaded = {r[0] for r in rows}
-    waiting = {n: t - m for n, m in recent.items() if n not in loaded}
+                            (list(unconfirmed),)).fetchall()
+        _known_loaded.update(r[0] for r in rows)
+    waiting = {}
+    for n in unconfirmed - _known_loaded:                          # details only for files still waiting
+        with contextlib.suppress(FileNotFoundError):               # moved or deleted since listing
+            age = t - (LANDING / n).stat().st_mtime
+            if age < RECENT_FILE_WINDOW_S:
+                waiting[n] = age
     oldest_waiting = max(waiting.values(), default=0.0)
     r = conn.execute(
         """SELECT max(worst_file_latency_s), max(committed_at),
@@ -119,15 +131,32 @@ def measure(conn):
             "last_commit_utc": last.isoformat() if last else None}
 
 
-def job_state():
+def job_state(conn):
+    """The active job's own status file, with how old its heartbeat is. The file is
+    written by the job, so after a crash it still says "running": the heartbeat age
+    is what tells a dead or hung job from a slow one."""
+    # without the database: the live job whose status file was written last
+    live = sorted(LOG_DIR.glob("status_shopper_events_*.json"), key=lambda p: p.stat().st_mtime)
+    query = live[-1].stem.removeprefix("status_") if live else DEFAULT_QUERY
+    if conn is not None:                        # None: the database is down
+        try:
+            row = conn.execute("SELECT query_name FROM kloudkart.active_version").fetchone()
+            query = row[0] if row else DEFAULT_QUERY
+        except psycopg.Error:                   # database predates sql/004
+            pass
     try:
-        s = json.loads(JOB_STATUS.read_text())
-        return f"{s.get('state')} (heartbeat {s.get('heartbeat_utc')}, restarts {s.get('restarts')})"
+        path = LOG_DIR / f"status_{query}.json"
+        s = json.loads(path.read_text())
+        age = time.time() - path.stat().st_mtime
     except (OSError, ValueError):
-        return "unknown (no status file)"
+        return f"{query}: unknown (no status file)"
+    if age > HEARTBEAT_STALE_S:
+        return (f"{query}: PROBABLY NOT RUNNING OR HUNG - last heartbeat {age:.0f} s ago "
+                f"(it last said: {s.get('state')}). Run 'ops status', then 'ops start' (runbook 4)")
+    return f"{query}: {s.get('state')} (heartbeat {age:.0f} s ago, restarts {s.get('restarts')})"
 
 
-def send(kind, m, st):
+def send(kind, m, st, conn):
     subj = {"FIRING": f"[FIRING] Kloud Kart live numbers are {m['lag_s']:.0f}s behind (target {THRESHOLD_S:.0f}s)",
             "REMINDER": f"[STILL FIRING] Kloud Kart live numbers {m['lag_s']:.0f}s behind, for {st['firing_for']}",
             "RESOLVED": f"[RESOLVED] Kloud Kart live numbers fresh again (was down {st['firing_for']}, worst {st['max_lag_s']:.0f}s)"}[kind]
@@ -144,7 +173,7 @@ Current lag:               {m['lag_s']} s
 Oldest file still waiting: {m['oldest_waiting_file']} ({m['oldest_waiting_s']} s, {m['files_waiting']} file(s) waiting)
 Worst recent batch:        {m['recent_batch_worst_s']} s
 Last successful commit:    {m['last_commit_utc']}
-Streaming job status:      {job_state()}
+Streaming job status:      {job_state(conn)}
 Alert started (UTC):       {st.get('fired_at')}
 
 {FIRST_RESPONSE if kind != 'RESOLVED' else 'No action needed. Check the post-incident numbers with: python3 /opt/kloudkart/jobs/reconcile.py'}
@@ -193,13 +222,13 @@ def main():
 
         if not st["firing"] and st["over"] >= BREACH_CHECKS:
             st.update(firing=True, fired_at=now().isoformat(), max_lag_s=m["lag_s"], firing_for="0m00s")
-            send("FIRING", m, st)
+            send("FIRING", m, st, conn)
             st["last_sent"] = now().isoformat()
         elif st["firing"] and st["under"] >= CLEAR_CHECKS:
-            send("RESOLVED", m, st)
+            send("RESOLVED", m, st, conn)
             st.update(firing=False, fired_at=None, last_sent=None, max_lag_s=0.0)
         elif st["firing"] and (now() - datetime.fromisoformat(st["last_sent"])).total_seconds() >= REMIND_MINUTES * 60:
-            send("REMINDER", m, st)
+            send("REMINDER", m, st, conn)
             st["last_sent"] = now().isoformat()
         save_state(st)
         time.sleep(CHECK_EVERY_S)

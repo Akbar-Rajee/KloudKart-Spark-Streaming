@@ -21,6 +21,7 @@ You need no password: the database password lives only in `.env` (never in Git, 
   ```powershell
   docker compose exec -T spark bash /opt/kloudkart/jobs/ops.sh <cmd>
   ```
+- `ops` always acts on the **active version** recorded in the database (after Drill 2: `shopper_events_v2`). You never need `-e QUERY_NAME=...` for normal work.
 - Git Bash users: put `MSYS_NO_PATHCONV=1 ` in front of any `docker compose exec` that contains a `/opt/...` path, or Git Bash rewrites it into `C:/Program Files/Git/opt/...` and the command fails. To feed a `.sql` file, Git Bash uses `< file.sql`; PowerShell uses `Get-Content file.sql | ...`.
 
 ## 2. Start and stop
@@ -30,7 +31,7 @@ docker compose up -d db spark
 docker compose --profile alerts up -d mailpit freshness-monitor
 docker compose exec -T spark bash /opt/kloudkart/jobs/ops.sh start
 ```
-`start` returns after ~30 s with `started: shopper_events_v1 (pid N)`. It waits until the job is really listening, after a ~13 s warm-up that makes the first batch fast. It **refuses** if a copy is already running (two copies would fight over one checkpoint) and refuses if the checkpoint and database disagree (section 7).
+`start` returns after **about 90 s** with `started: <version> (pid N)` (measured 86 s on 2026-12-17: Java start, a ~30 s warm-up that makes the first batch fast, then a first listing of the folder). It waits until the job is really listening. It **refuses** if a copy is already running (two copies would fight over one checkpoint) and refuses if the checkpoint and database disagree (section 7).
 
 **Stop the job gracefully** (finishes the batch in flight, < 10 s):
 ```powershell
@@ -75,7 +76,7 @@ Who: data on-call. Target: act within 15 minutes (a `[STILL FIRING]` reminder co
 ## 5. Drill 1: the job was killed in the middle of a batch
 What happened: the process died (kill -9, out of memory, machine reboot) while a batch was being written.
 What you need to know: the batch's database transaction was either **committed whole** or **rolled back whole**; there is no half-written state. On start, Spark replays the unfinished batch: if the database already has it, the job logs `batch_skipped_already_committed` and moves on; if not, it writes it once.
-1. `ops status`: expect `NOT RUNNING`.
+1. `ops status`: expect `process : NOT RUNNING`. **Trust the `process` line.** The line below it is the dead job's last words, labelled `LAST status the job wrote (… STALE)`; it may still say `"state": "running"`.
 2. Save the evidence before touching anything:
    ```powershell
    Copy-Item logs\shopper_events_v1.log "logs\incident_$(Get-Date -Format yyyyMMdd_HHmm).log"
@@ -85,7 +86,7 @@ What you need to know: the batch's database transaction was either **committed w
 5. Prove nothing was lost or doubled (section 8). Expect `ALL PASS`.
 6. Wait for the `RESOLVED` email. Write the postmortem (template: `postmortem.md`).
 
-Measured: kill → restart → first commit in ~40 s; 23 files that landed during the outage were caught up in one 3 s batch (`evidence/stage4/`).
+Measured (Drill 1, 2026-12-17, `postmortem.md`): killed 6 ms into a batch's transaction; nothing half-written; `ops start` took 86 s; the killed batch was replayed with the same 3 files and written once; 77 outage files loaded in the next batch; board current 2 min 57 s after the restart command; reconcile `ALL PASS`.
 
 ## 6. Drill 2: a change that breaks the checkpoint
 **Know which changes break it.** Spark's checkpoint stores *which files were read* (and, for Spark-side aggregations, their running state).
@@ -96,22 +97,34 @@ Measured: kill → restart → first commit in ~40 s; 23 files that landed durin
 | Adding or changing a **Spark-side** aggregation (groupBy/window, watermark, dropDuplicates; new keys, new window size) | **Yes**: Spark refuses to start with a state-schema error, or worse, silently mixes old and new state | procedure below |
 
 **Procedure: deploy as a new query version (v1 → v2). Never delete v1's checkpoint to "make it start".**
-1. Write down the before numbers:
+Rehearsed in Drill 2 (2026-12-17) with the change "unique shoppers and buyers per category per minute" (`evidence/stage8/drill2_*`). **Stop at the first step that fails**: each step below says what success looks like.
+
+1. **Before numbers**:
    ```powershell
    Get-Content sql\snapshot.sql | docker compose exec -T db psql -U kloudkart -d kloudkart -x
    ```
-2. If the scoreboard's shape changes (new column, new grain), create the new table/columns with a migration in `sql/` first (idempotent, like `001_schema.sql`).
-3. `ops stop` (v1).
-4. Deploy the new code. Start it under a **new name** (a new name = a new, empty checkpoint folder and its own duplicate-guard records):
+2. **Migration** (new tables and v2 views; safe while v1 runs): `Get-Content sql\004_scoreboard_v2.sql | docker compose exec -T db psql -U kloudkart -d kloudkart -v ON_ERROR_STOP=1`. Success: no `ERROR`.
+3. **Stop v1**: `ops stop`. Success: `stopped cleanly`, and `ops status` says `NOT RUNNING`. Write down the before-switch numbers (raw events, board totals) from step 1's query.
+4. **Declare v2 the active version** (from now on a plain `ops` acts on v2, and starting v1 is refused):
    ```powershell
-   docker compose exec -T -e QUERY_NAME=shopper_events_v2 spark bash /opt/kloudkart/jobs/ops.sh start
+   Get-Content sql\set_active_version.sql | docker compose exec -T db psql -U kloudkart -d kloudkart -v ON_ERROR_STOP=1 -v q=shopper_events_v2 -v sb=v2 -v note="'why'"
    ```
-   From now on, pass `-e QUERY_NAME=shopper_events_v2` to every `ops` command (and set it as the default in `ops.sh` when the change is accepted).
-5. What happens next: v2 re-reads **every file still in `landing/`**. Events already loaded are rejected as duplicates (they do not touch the scoreboard); only new events are added. Expect a catch-up of up to a minute or two per few thousand files. **The freshness alert may fire during the catch-up**: warn the analyst first.
-6. If the change altered how the scoreboard is computed, rebuild it from the raw events so old minutes use the new logic too (section 8, rebuild).
-7. Verify: `reconcile.py --all` (section 8) passes; snapshot totals match step 1 plus whatever arrived since.
-8. **Rollback**: `ops stop` (with `-e QUERY_NAME=shopper_events_v2`), redeploy the old code, `ops start` (v1's checkpoint is untouched, so it resumes where it stopped), then rebuild the scoreboard (section 8): files loaded by v2 are in the raw table, and the rebuild makes the board agree with them.
-9. Keep v1's checkpoint folder for **7 days** after v2 is accepted (it is the rollback). Then move it out of `checkpoints/` into an archive; do not reuse the name `shopper_events_v1`.
+5. **Start v2**: `ops start`. Success: `started: shopper_events_v2`. A new name means a new, empty checkpoint: v2 re-reads every file still in `landing/`. Events already loaded are rejected as duplicates, so they cannot be counted again. Re-reads do not count as delay for the freshness alert.
+6. **Give v2 the day's history**: rebuild its board from the raw events. This is safe while v2 runs:
+   ```powershell
+   Get-Content sql\rebuild_scoreboard_v2.sql | docker compose exec -T db psql -U kloudkart -d kloudkart -v ON_ERROR_STOP=1
+   ```
+   Success: `mismatched_cells_must_be_0 = 0`.
+7. **Switch the analyst's views to v2** (one transaction; saved queries keep working, new columns are added at the end): `Get-Content sql\005_cutover_to_v2.sql | docker compose exec -T db psql -U kloudkart -d kloudkart -v ON_ERROR_STOP=1`.
+8. **Prove the switch-over**, once v2 has re-read every file (`ops logs 5`: batches with `inserted: 0` and many duplicates, then normal batches):
+   ```powershell
+   docker compose exec -T spark python3 /opt/kloudkart/jobs/reconcile.py --all --query shopper_events_v2 --scoreboard v2
+   ```
+   Expect `RECONCILIATION PASS`. It proves that every file on disk is in the raw table once (nothing skipped, nothing doubled) and that the v2 board equals a recount from the raw events, including the distinct shoppers. Also check: raw events now = raw at v1 stop + `inserted` by v2 (`select sum(inserted) from kloudkart.batch_log where query_name='shopper_events_v2'`).
+9. **Rollback** (if v2 is wrong): `ops stop`; switch the active version back (step 4 with `-v q=shopper_events_v1 -v sb=v1`); put the views back with `Get-Content sql\003_views.sql | …psql…` (drops and recreates them in one transaction); `ops start` (v1 resumes from its untouched checkpoint and reads the files v2 loaded as duplicates); rebuild v1's board (section 8), because events v2 inserted are in the raw table but not on v1's board.
+10. **Old checkpoint**: keep `checkpoints/shopper_events_v1/` for **7 days** after v2 is accepted (it is the rollback). Then move it out of `checkpoints/` into an archive; never start the name `shopper_events_v1` again.
+
+**What breaks a careless cutover (seen in Drill 2, attempt 1):** if `ops stop` fails and you carry on, v1 keeps writing while the analyst views read v2's board, which then misses v1's new events. Nothing is lost (the raw table has everything), but the board is wrong until you stop v1 properly and redo steps 5–7. Always check step 3's success line before going on.
 
 ## 7. Checkpoint: deleted, lost or out of step
 The checkpoint is `checkpoints/<QUERY_NAME>/`. It must stay in step with the database's batch records (`kloudkart.batch_log`). On every start, the job checks this and **refuses to start** if they disagree, because starting would silently lose data (new files would be skipped as "already done").

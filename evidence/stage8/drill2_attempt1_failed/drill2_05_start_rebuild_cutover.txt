@@ -1,0 +1,26 @@
+2026-12-17T14:58:10Z step 5: start v2 (new name = new empty checkpoint)
+/opt/kloudkart/jobs/ops.sh: line 12: set: -: invalid option
+set: usage: set [-abefhkmnptuvxBCHP] [-o option-name] [--] [arg ...]
+/opt/kloudkart/jobs/ops.sh: line 19: $'\r': command not found
+/opt/kloudkart/jobs/ops.sh: line 22: syntax error near unexpected token `$'in\r''
+/opt/kloudkart/jobs/ops.sh: line 22: `case "${1:-status}" in'
+2026-12-17T14:58:12Z step 6: give v2 the day's history: rebuild its board from the raw events
+ board  | cells | views | purchases | shoppers | buyers 
+--------+-------+-------+-----------+----------+--------
+ before |     0 |     0 |         0 |        0 |      0
+ after  |   468 | 54309 |      1962 |    41116 |   1954
+(2 rows)
+
+ mismatched_cells_must_be_0 
+----------------------------
+                          0
+(1 row)
+
+COMMIT
+2026-12-17T14:58:15Z step 7: switch the analyst views to v2
+SET
+BEGIN
+CREATE VIEW
+CREATE VIEW
+COMMIT
+2026-12-17T14:58:16Z cutover done

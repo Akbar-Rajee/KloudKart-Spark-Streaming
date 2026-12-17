@@ -41,13 +41,14 @@ from pyspark.sql import functions as F  # noqa: E402
 from pyspark.errors import StreamingQueryException  # noqa: E402
 
 from common.parsing import apply_catalogue, classify_lines, explode_lines, parse_events  # noqa: E402
-from common.pg_sink import EVENT_COLS, QUAR_COLS, PgSink, as_utc  # noqa: E402
+from common.pg_sink import EVENT_COLS, PgSink, as_utc  # noqa: E402
 
 # ------------------------------------------------------------------ config
 QUERY_NAME = os.environ.get("QUERY_NAME", "shopper_events_v1")
 SOURCE = os.environ.get("SOURCE", "folder")
 LANDING_DIR = os.environ.get("LANDING_DIR", "/opt/kloudkart/landing")
 CHECKPOINT_DIR = os.environ.get("CHECKPOINT_DIR", "/opt/kloudkart/checkpoints")
+SCOREBOARD_VERSION = os.environ.get("SCOREBOARD_VERSION", "v1")  # v1 | v2 (sql/004, runbook section 6)
 CLEAN_SOURCE = os.environ.get("CLEAN_SOURCE", "off")            # off | archive
 ARCHIVE_DIR = os.environ.get("ARCHIVE_DIR", "/opt/kloudkart/landing/_archive")
 LOG_DIR = os.environ.get("LOG_DIR", "/opt/kloudkart/logs")
@@ -96,7 +97,7 @@ spark.sparkContext.setLogLevel("WARN")
 
 sink = PgSink({k.lower()[2:]: os.environ[k] for k in ("PGHOST", "PGPORT", "PGUSER", "PGPASSWORD")}
               | {"dbname": os.environ["PGDATABASE"]},
-              QUERY_NAME, SETTLE_MINUTES)
+              QUERY_NAME, SETTLE_MINUTES, scoreboard_version=SCOREBOARD_VERSION)
 
 _fault_kind, _, _fault_batch = FAULT_INJECT.partition(":")
 FAULT_AFTER_COMMIT = int(_fault_batch) if _fault_kind == "after_commit" else None
@@ -141,7 +142,7 @@ def build_source():
                          F.col("_metadata.file_modification_time").alias("landed_at")))
         return explode_lines(files)
     if SOURCE == "kafka":
-        from common.kafka_source import kafka_lines   # stretch goal; imported only when used
+        from common.kafka_source import kafka_lines  # noqa: PLC0415 - optional (stretch) source: imported only when used
         return kafka_lines(spark, KAFKA_BOOTSTRAP, KAFKA_TOPIC, MAX_FILES_PER_TRIGGER)
     raise SystemExit(f"unknown SOURCE={SOURCE}")
 
@@ -196,7 +197,7 @@ def process_batch(lines_df, batch_id: int):
               "spark_s": round(t_spark, 3), "total_s": round(time.perf_counter() - t0, 3),
               "committed_at": m["committed_at"].isoformat()})
     log.info(json.dumps(m))
-    if FAULT_AFTER_COMMIT == batch_id:
+    if batch_id == FAULT_AFTER_COMMIT:
         # TEST ONLY: the database has the batch, Spark has not recorded it as
         # done. On restart Spark replays this batch; the sentinel must skip it.
         log.error("FAULT INJECTION: exiting after COMMIT of batch %s", batch_id)
@@ -267,6 +268,26 @@ def start_query():
             .start())
 
 
+def active_version_guard():
+    """Refuse to start unless this job is the version the database says may write.
+
+    Two versions writing at once would split new events between two scoreboards;
+    starting the old version by mistake after a cutover would do exactly that.
+    The active version is switched with sql/set_active_version.sql (runbook section 6)."""
+    active = sink.active_version()
+    rec = {"event": "active_version_guard", "this_job": [QUERY_NAME, SCOREBOARD_VERSION],
+           "active_in_database": list(active) if active else None}
+    if active is None or active == (QUERY_NAME, SCOREBOARD_VERSION):
+        log.info(json.dumps({**rec, "result": "ok"}))
+        return
+    log.error(json.dumps({**rec, "result": "REFUSED",
+                          "reason": f"the database says {active[0]} (scoreboard {active[1]}) is the active version, "
+                                    f"not {QUERY_NAME} (scoreboard {SCOREBOARD_VERSION})",
+                          "fix": "start the active version, or switch it with sql/set_active_version.sql "
+                                 "(runbook.md section 6)"}))
+    raise SystemExit(3)
+
+
 def checkpoint_guard():
     """Refuse to start if the checkpoint and the database disagree.
 
@@ -308,11 +329,12 @@ def main():
     log.info(json.dumps({"event": "job_start", "query_name": QUERY_NAME, "source": SOURCE,
                          "landing": LANDING_DIR, "checkpoint": CHECKPOINT,
                          "trigger_s": TRIGGER_SECONDS, "max_files_per_trigger": MAX_FILES_PER_TRIGGER,
-                         "settle_minutes": SETTLE_MINUTES, "spark": spark.version,
+                         "settle_minutes": SETTLE_MINUTES, "scoreboard_version": SCOREBOARD_VERSION, "spark": spark.version,
                          "fault_inject": FAULT_INJECT or None,
                          "cores": spark.sparkContext.defaultParallelism}))
     if os.path.exists(STOP_FILE):
         os.remove(STOP_FILE)
+    active_version_guard()
     checkpoint_guard()
     warm_up()
     restart_times = []

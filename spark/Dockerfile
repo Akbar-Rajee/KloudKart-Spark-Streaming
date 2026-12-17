@@ -9,7 +9,8 @@
 # the base image tag, change SPARK_VERSION and re-check the kafka-clients and
 # commons-pool2 versions in that release's spark-sql-kafka POM.
 
-FROM apache/spark:4.1.3-scala2.13-java17-python3-ubuntu
+# base pinned by digest (registry digest of this tag on 2026-12-17): a re-pushed tag cannot change the runtime
+FROM apache/spark:4.1.3-scala2.13-java17-python3-ubuntu@sha256:9b0a6c2c860f5e7d18dd5270286fef32a09c7f5a7e2b0dbe5642de8a3a02ab3e
 
 ARG SPARK_VERSION=4.1.3
 ARG MAVEN=https://repo1.maven.org/maven2

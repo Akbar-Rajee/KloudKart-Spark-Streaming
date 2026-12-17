@@ -1,0 +1,12 @@
+2026-12-17T15:02:16Z step 4: declare v2 the active version
+    query_name     | scoreboard_version |            set_at             |                    note                     
+-------------------+--------------------+-------------------------------+---------------------------------------------
+ shopper_events_v2 | v2                 | 2026-12-17 15:02:17.661706+00 | Drill 2 cutover: unique shoppers and buyers
+(1 row)
+
+UPDATE 1
+2026-12-17T15:02:17Z step 4b: MISTAKE TEST - someone runs plain 'ops start' (v1): must be refused
+REFUSED by the active version guard:
+  the database says shopper_events_v2 (scoreboard v2) is the active version, not shopper_events_v1 (scoreboard v1)
+  -> runbook.md, section 6 (Drill 2): start the active version, or switch it deliberately
+exit code: 3

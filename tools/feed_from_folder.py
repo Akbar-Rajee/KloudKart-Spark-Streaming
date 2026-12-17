@@ -8,15 +8,20 @@ re-emits the same event_ids, see data_findings.md section 5).
 
 Usage: python tools/feed_from_folder.py <src folder> <first index> <count> [interval_s] [dst]
 """
+import argparse
 import datetime as dt
 import shutil
-import sys
 import time
 from pathlib import Path
 
-src, first, count = Path(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
-interval = float(sys.argv[4]) if len(sys.argv) > 4 else 3.0
-dst = Path(sys.argv[5]) if len(sys.argv) > 5 else Path("landing")
+ap = argparse.ArgumentParser(description="replay generated files into landing/ as new deliveries")
+ap.add_argument("src", type=Path)
+ap.add_argument("first", type=int, help="index of the first file in the sorted source folder")
+ap.add_argument("count", type=int)
+ap.add_argument("interval", type=float, nargs="?", default=3.0, help="seconds between files (default 3, the shop's pace)")
+ap.add_argument("dst", type=Path, nargs="?", default=Path("landing"))
+args = ap.parse_args()
+src, first, count, interval, dst = args.src, args.first, args.count, args.interval, args.dst
 files = sorted(src.glob("events_*.csv"))[first:first + count]
 for i, f in enumerate(files):
     now = dt.datetime.now(dt.timezone.utc)

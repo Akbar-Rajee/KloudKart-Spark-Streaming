@@ -2,7 +2,7 @@
 -- one after any test or incident; they must match when no new events arrived.
 --   Get-Content sql/snapshot.sql | docker compose exec -T db psql -U kloudkart -d kloudkart
 SET search_path = kloudkart, public;
-SELECT now()::timestamp(0)                                            AS taken_at_utc,
+SELECT date_trunc('second', now())                                            AS taken_at_utc,
        (SELECT count(*) FROM shopper_events)                          AS raw_events,
        (SELECT count(*) FROM shopper_events WHERE event_type='purchase') AS raw_purchases,
        (SELECT coalesce(sum(quantity*unit_price_ghs),0) FROM shopper_events WHERE event_type='purchase') AS raw_purchase_value,

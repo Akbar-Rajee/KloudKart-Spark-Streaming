@@ -43,7 +43,8 @@ mism_gen_py = {k: (gen.get(k), py.get(k)) for k in set(gen) | set(py) if gen.get
 mism_py_spark = {k: (py.get(k), spark.get(k)) for k in set(py) | set(spark) if py.get(k) != spark.get(k)}
 
 span = max(mtimes) - min(mtimes) if mtimes else 0
-gaps = [b - a for a, b in zip(mtimes, mtimes[1:])]
+# consecutive pairs: the two lists differ in length by one by design
+gaps = [b - a for a, b in zip(mtimes, mtimes[1:], strict=False)]
 interval = statistics.median(gaps) if gaps else 0
 total = sum(py.values())
 result = {

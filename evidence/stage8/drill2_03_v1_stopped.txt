@@ -1,0 +1,10 @@
+2026-12-17T15:02:04Z step 3: stop v1
+stop requested: finishing the batch in flight...
+stopped cleanly
+2026-12-17T15:02:11Z v1 stopped
+v1 last batch: 135
+v1 checkpoint last commit: 135
+raw events at v1 stop: 66282
+files in manifest at v1 stop: 650
+v1 board at stop: 474 cells, views 55408, carts 8862, purchases 2012, value GHS 4577677.14
+v1_stop_utc: 2026-12-17 15:02:16.47501+00

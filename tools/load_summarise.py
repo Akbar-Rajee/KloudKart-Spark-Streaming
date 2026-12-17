@@ -2,6 +2,7 @@
 import argparse
 import json
 import re
+from pathlib import Path
 import statistics as st
 
 ap = argparse.ArgumentParser()
@@ -11,7 +12,7 @@ for a in ("rate", "files", "flash", "gen-seconds", "drained-after"):
     ap.add_argument(f"--{a}", type=float, required=True)
 a = ap.parse_args()
 
-gen = open(a.gen, encoding="utf-8", errors="replace").read()
+gen = Path(a.gen).read_text(encoding="utf-8", errors="replace")
 m = re.search(r"achieved ([\d,]+) events/s", gen)
 rows = re.search(r"(\d+) file\(s\), (\d+) row\(s\) written", gen)
 
@@ -23,9 +24,10 @@ def mem_mib(s):
 
 cpu = {"spark": [], "db": []}
 mem = {"spark": [], "db": []}
-for line in open(a.stats):
+STATS_FIELDS = 4   # unix time, container, CPU %, memory (tools/load_test.sh sampler)
+for line in Path(a.stats).read_text(encoding="utf-8").splitlines():
     p = line.strip().split(",")
-    if len(p) < 4:
+    if len(p) < STATS_FIELDS:
         continue
     k = "spark" if "spark" in p[1] else "db"
     cpu[k].append(float(p[2].rstrip("%")))
@@ -33,7 +35,7 @@ for line in open(a.stats):
 
 # consumer-side timing from its own log: Spark's folder listing or the poller's
 listing = []
-for line in open(f"logs/{a.query}.log", encoding="utf-8"):
+for line in Path(f"logs/{a.query}.log").read_text(encoding="utf-8").splitlines():
     j = re.search(r"(\{.*\})", line)
     if not j:
         continue

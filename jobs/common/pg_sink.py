@@ -25,6 +25,8 @@ import os
 import time
 from datetime import timezone
 
+import contextlib
+
 import psycopg
 
 log = logging.getLogger("kloudkart.sink")
@@ -50,9 +52,9 @@ CREATE TEMP TABLE stg_files (
     source_file text, landed_at timestamptz, has_header boolean, data_lines integer) ON COMMIT DROP;
 """
 
-# Insert new events (first-seen wins, also within the batch), then add ONLY the
-# returned rows to the scoreboard, and log changes to settled minutes.
-_MERGE_SQL = """
+# Insert new events (first-seen wins, also within the batch); only the inserted
+# (returned) rows reach the scoreboard; changes to settled minutes are logged.
+_INSERT_AND_AGG = """
 WITH ins AS (
     INSERT INTO shopper_events (event_id, event_time, event_type, category, category_source,
         category_label_mismatch, session_id, customer_id, product_id, quantity,
@@ -66,7 +68,7 @@ WITH ins AS (
     FROM stg_events
     ORDER BY event_id, landed_at, source_file, line_no
     ON CONFLICT (event_id) DO NOTHING
-    RETURNING event_time, category, event_type, quantity, unit_price_ghs, landed_at
+    RETURNING event_time, category, event_type, quantity, unit_price_ghs, landed_at, session_id
 ), agg AS (
     SELECT date_trunc('minute', event_time) AS window_start, category,
            count(*) FILTER (WHERE event_type = 'view')        AS views,
@@ -80,6 +82,11 @@ WITH ins AS (
                               AND event_type = 'purchase') AS late_purchases
     FROM ins
     GROUP BY 1, 2
+"""
+
+# scoreboard v1: per minute and category; every column is a plain count or sum,
+# so a batch's contribution is simply added to the cell
+_SCOREBOARD_V1 = """
 ), sb AS (
     INSERT INTO scoreboard_minute AS s (window_start, category, views, add_to_carts, purchases,
                                         purchase_units, purchase_value_ghs, purchases_price_unknown)
@@ -95,6 +102,55 @@ WITH ins AS (
         purchases_price_unknown = s.purchases_price_unknown + EXCLUDED.purchases_price_unknown,
         updated_at              = clock_timestamp()
     RETURNING 1
+"""
+
+# scoreboard v2 (Drill 2, sql/004_scoreboard_v2.sql): also distinct shoppers and
+# buyers. Distinct counts cannot be added batch by batch, so the shoppers already
+# counted are kept in scoreboard_sessions_v2, and a cell only grows by the
+# shoppers (and buyers) that are new to it.
+_SCOREBOARD_V2 = """
+), sess_in AS (
+    SELECT date_trunc('minute', event_time) AS window_start, category, session_id,
+           bool_or(event_type = 'purchase') AS bought
+    FROM ins WHERE session_id IS NOT NULL
+    GROUP BY 1, 2, 3
+), sess AS (
+    INSERT INTO scoreboard_sessions_v2 AS t (window_start, category, session_id, bought)
+    SELECT window_start, category, session_id, bought FROM sess_in
+    -- only a shopper's first purchase in the cell changes the row; any other
+    -- repeat is not returned, so it adds nothing below
+    ON CONFLICT (window_start, category, session_id) DO UPDATE SET bought = true
+        WHERE NOT t.bought AND EXCLUDED.bought
+    -- xmax = 0 is true only for a freshly inserted row (a new shopper in the cell);
+    -- an updated row is an existing shopper who has now bought (a new buyer)
+    RETURNING window_start, category, (xmax = 0) AS is_new_shopper, bought
+), sdelta AS (
+    SELECT window_start, category,
+           count(*) FILTER (WHERE is_new_shopper) AS new_shoppers,
+           count(*) FILTER (WHERE bought)         AS new_buyers
+    FROM sess GROUP BY 1, 2
+), sb AS (
+    INSERT INTO scoreboard_minute_v2 AS s (window_start, category, views, add_to_carts, purchases,
+           purchase_units, purchase_value_ghs, purchases_price_unknown, shoppers, buyers)
+    SELECT a.window_start, a.category, a.views, a.add_to_carts, a.purchases, a.purchase_units,
+           a.purchase_value_ghs, a.purchases_price_unknown,
+           coalesce(d.new_shoppers, 0), coalesce(d.new_buyers, 0)
+    -- every sdelta cell comes from the same inserted events as agg: LEFT JOIN, one row per cell
+    FROM agg a LEFT JOIN sdelta d USING (window_start, category)
+    ON CONFLICT (window_start, category) DO UPDATE SET
+        views                   = s.views + EXCLUDED.views,
+        add_to_carts            = s.add_to_carts + EXCLUDED.add_to_carts,
+        purchases               = s.purchases + EXCLUDED.purchases,
+        purchase_units          = s.purchase_units + EXCLUDED.purchase_units,
+        purchase_value_ghs      = s.purchase_value_ghs + EXCLUDED.purchase_value_ghs,
+        purchases_price_unknown = s.purchases_price_unknown + EXCLUDED.purchases_price_unknown,
+        shoppers                = s.shoppers + EXCLUDED.shoppers,
+        buyers                  = s.buyers + EXCLUDED.buyers,
+        updated_at              = clock_timestamp()
+    RETURNING 1
+"""
+
+_LATE_AND_RESULT = """
 ), late AS (
     INSERT INTO scoreboard_late_arrivals (query_name, batch_id, window_start, category, events, purchases)
     SELECT %(q)s, %(b)s, window_start, category, late_events, late_purchases
@@ -106,13 +162,19 @@ SELECT (SELECT count(*) FROM ins)                    AS inserted,
        (SELECT coalesce(sum(events), 0) FROM late)   AS late_beyond_threshold
 """
 
+MERGE_SQL = {"v1": _INSERT_AND_AGG + _SCOREBOARD_V1 + _LATE_AND_RESULT,
+             "v2": _INSERT_AND_AGG + _SCOREBOARD_V2 + _LATE_AND_RESULT}
+
 
 class PgSink:
-    def __init__(self, conninfo: dict, query_name: str, settle_minutes: int,
-                 statement_timeout_ms: int = 60000, retries: int = 5):
+    def __init__(self, conninfo: dict, query_name: str, settle_minutes: int,  # noqa: PLR0913 - settings, the optional ones with defaults
+                 statement_timeout_ms: int = 60000, retries: int = 5, scoreboard_version: str = "v1"):
         self.conninfo = conninfo
         self.query_name = query_name
         self.settle = f"{settle_minutes} minutes"
+        if scoreboard_version not in MERGE_SQL:
+            raise ValueError(f"SCOREBOARD_VERSION must be one of {sorted(MERGE_SQL)}, got {scoreboard_version!r}")
+        self.merge_sql = MERGE_SQL[scoreboard_version]
         self.statement_timeout_ms = statement_timeout_ms
         self.retries = retries
         self.conn = None
@@ -146,6 +208,20 @@ class PgSink:
         conn.commit()
         return found
 
+    def active_version(self):
+        """(query_name, scoreboard_version) allowed to write, or None if the database
+        predates sql/004 (no active_version table: nothing to enforce)."""
+        conn = self._connect()
+        with conn.cursor() as cur:
+            cur.execute("SELECT to_regclass('active_version') IS NOT NULL")
+            if not cur.fetchone()[0]:
+                conn.commit()
+                return None
+            cur.execute("SELECT query_name, scoreboard_version FROM active_version")
+            row = cur.fetchone()
+        conn.commit()
+        return tuple(row) if row else None
+
     def last_committed_batch(self):
         """Highest batch id this query has committed to the database, or None."""
         conn = self._connect()
@@ -164,7 +240,7 @@ class PgSink:
         return rows
 
     # ----------------------------------------------------------------- write
-    def write_batch(self, batch_id: int, started_at, events, quarantine, files, header_lines: int):
+    def write_batch(self, batch_id: int, started_at, events, quarantine, files, header_lines: int):  # noqa: PLR0913 - the parts of one batch, written in one transaction
         """events/quarantine/files: lists of tuples in EVENT_COLS/QUAR_COLS/FILE_COLS
         order. Returns a metrics dict, or {'skipped': True} if this batch_id had
         already been committed (a replay after a crash)."""
@@ -186,7 +262,7 @@ class PgSink:
                             batch_id, type(e).__name__, attempt, self.retries, wait)
                 time.sleep(wait)
 
-    def _write_once(self, batch_id, started_at, events, quarantine, files, header_lines):
+    def _write_once(self, batch_id, started_at, events, quarantine, files, header_lines):  # noqa: PLR0913 - same parts as write_batch
         conn = self._connect()
         q, b = self.query_name, batch_id
         try:
@@ -215,7 +291,7 @@ class PgSink:
                         cp.write_row(r)
 
                 # Guards 2 + 3: business key insert, scoreboard from RETURNING
-                cur.execute(_MERGE_SQL, {"q": q, "b": b, "settle": self.settle})
+                cur.execute(self.merge_sql, {"q": q, "b": b, "settle": self.settle})
                 inserted, sb_rows, late = cur.fetchone()
 
                 cur.execute(
@@ -231,11 +307,14 @@ class PgSink:
                     """INSERT INTO file_manifest (source_file, landed_at, has_header, data_lines,
                            query_name, batch_id)
                        SELECT source_file, landed_at, has_header, data_lines, %s, %s FROM stg_files
-                       ON CONFLICT (source_file) DO NOTHING""", (q, b))
-
-                landed = [f[1] for f in files]
+                       ON CONFLICT (source_file) DO NOTHING
+                       RETURNING landed_at""", (q, b))
+                # latency is measured on files new to the database only: a file read
+                # again (a new query version re-reading landing/, Drill 2) landed hours
+                # ago and would otherwise look like hours of delay to the freshness alert
+                landed = [r[0] for r in cur.fetchall()]
                 metrics = {
-                    "files": len(files), "data_lines": len(events) + len(quarantine),
+                    "files": len(files), "files_new": len(landed), "data_lines": len(events) + len(quarantine),
                     "header_lines": header_lines, "valid_rows": len(events),
                     "inserted": inserted, "duplicates": len(events) - inserted,
                     "quarantined": len(quarantine), "quarantined_new": quarantined_new,
@@ -260,10 +339,10 @@ class PgSink:
         except BaseException:
             # anything at all (including a kill signal turned into an exception):
             # roll back so the batch is all-or-nothing
-            try:
+            # the connection may already be dead, so the rollback can fail too;
+            # the original error is what matters and is re-raised below
+            with contextlib.suppress(Exception):
                 conn.rollback()
-            except Exception:
-                pass
             raise
         metrics["committed_at"] = committed_at
         if landed:

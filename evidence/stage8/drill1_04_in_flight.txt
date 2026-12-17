@@ -1,0 +1,13 @@
+# checkpoints/shopper_events_v1/offsets/129 = the files Spark had planned for the batch that was killed (replayed unchanged)
+{"logOffset":129}
+97
+98
+99.compact
+ batch_id |         committed_at          | files | inserted | duplicates | quarantined | worst_file_latency_s 
+----------+-------------------------------+-------+----------+------------+-------------+----------------------
+      128 | 2026-12-17 13:21:01.191834+00 |     4 |      873 |          2 |          15 |                29.36
+      129 | 2026-12-17 14:44:20.585476+00 |     3 |      284 |         39 |           2 |               275.80
+      130 | 2026-12-17 14:45:06.13315+00  |    77 |     5282 |        660 |          71 |               312.31
+(3 rows)
+
+events_800265_20261217T143944.csv events_800266_20261217T143947.csv events_800267_20261217T143950.csv

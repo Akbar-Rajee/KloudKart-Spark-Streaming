@@ -25,3 +25,7 @@ Thumbs.db
 
 # --- Job logs (runtime) ---
 logs/
+
+# personal study material: not part of the submission
+PROFESSIONAL_HYGIENE.md
+personal/

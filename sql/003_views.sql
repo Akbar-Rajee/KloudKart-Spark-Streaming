@@ -4,7 +4,12 @@ SET search_path = kloudkart, public;
 
 -- Live scoreboard: per category, per minute, with the funnel ratios Nana cares
 -- about (cart adds that never become purchases = the discount isn't working).
-CREATE OR REPLACE VIEW v_scoreboard_minute AS
+-- One transaction: re-running this file is also the rollback from scoreboard v2
+-- (005_cutover_to_v2.sql adds columns to this view; a view cannot lose columns
+-- in place, so it is dropped and recreated; readers never see it missing).
+BEGIN;
+DROP VIEW IF EXISTS v_scoreboard_minute;
+CREATE VIEW v_scoreboard_minute AS
 SELECT window_start,
        category,
        views,
@@ -77,3 +82,5 @@ WHERE r.views        IS DISTINCT FROM s.views
    OR r.add_to_carts IS DISTINCT FROM s.add_to_carts
    OR r.purchases    IS DISTINCT FROM s.purchases
    OR r.purchase_value_ghs IS DISTINCT FROM s.purchase_value_ghs;
+
+COMMIT;

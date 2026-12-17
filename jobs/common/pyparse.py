@@ -26,6 +26,7 @@ N_FIELDS = 13                                   # 12 feed columns + optional ab_
 
 _EVENT_ID = re.compile(r"e-[0-9a-f]{13}")
 _EPOCH = re.compile(r"[0-9]{12,14}")
+_ISO_SECONDS_LEN = len("YYYY-MM-DDTHH:MM:SS")   # 19: the offset (Z or +HH:MM) starts after this
 _ISO_OFFSET = re.compile(r"(Z|[+-]\d\d:\d\d)")
 _INT = re.compile(r"[+-]?[0-9]+")
 _PRICE = re.compile(r"[0-9]+(\.[0-9]{1,2})?")
@@ -50,7 +51,7 @@ def parse_time(raw):
         return datetime.strptime(t, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
     except ValueError:
         pass
-    if len(t) > 19 and t[10] == "T" and _ISO_OFFSET.fullmatch(t[19:]):
+    if len(t) > _ISO_SECONDS_LEN and t[10] == "T" and _ISO_OFFSET.fullmatch(t[_ISO_SECONDS_LEN:]):
         try:
             return datetime.strptime(t.replace("Z", "+00:00"), "%Y-%m-%dT%H:%M:%S%z").astimezone(timezone.utc)
         except ValueError:

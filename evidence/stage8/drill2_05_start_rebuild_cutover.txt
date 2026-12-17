@@ -1,0 +1,23 @@
+2026-12-17T15:02:33Z step 5: start v2 (new name = new empty checkpoint)
+started: shopper_events_v2 (pid 36139); log: logs/shopper_events_v2.log
+2026-12-17T15:03:19Z step 6: give v2 the day's history: rebuild its board from the raw events
+ board  | cells | views | purchases | shoppers | buyers 
+--------+-------+-------+-----------+----------+--------
+ before |   468 | 54309 |      1962 |    41116 |   1954
+ after  |   474 | 55408 |      2012 |    42047 |   2004
+(2 rows)
+
+ mismatched_cells_must_be_0 
+----------------------------
+                          0
+(1 row)
+
+COMMIT
+2026-12-17T15:03:22Z step 7: switch the analyst views to v2
+SET
+BEGIN
+CREATE VIEW
+CREATE VIEW
+COMMIT
+2026-12-17T15:03:23Z cutover done
+2026-12-17T15:11:42Z caught up: files on disk 686; orchestration stopped by hand (its wait loop did not see the feed end); proof steps run by hand

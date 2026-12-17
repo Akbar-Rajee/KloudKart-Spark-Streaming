@@ -1,0 +1,82 @@
+﻿{
+  "checked_at": "2026-12-17T14:46:33.319709+00:00",
+  "landing": "/opt/kloudkart/landing",
+  "mode": "all files on disk",
+  "unread_files_excluded": 0,
+  "files_on_disk": 624,
+  "data_lines_on_disk": 72715,
+  "expected_events": 64729,
+  "expected_quarantine": 713,
+  "checks": {
+    "C1_events_exact": {
+      "pass": true,
+      "expected": 64729,
+      "in_db": 64729,
+      "missing": 0,
+      "unexpected": 0,
+      "missing_sample": [],
+      "wrong_source_line": 0,
+      "wrong_source_line_sample": []
+    },
+    "C2_quarantine_exact": {
+      "pass": true,
+      "expected": 713,
+      "in_db": 713,
+      "by_reason": {
+        "invalid_quantity": 346,
+        "truncated_row": 160,
+        "invalid_event_time": 207
+      }
+    },
+    "C3_counts_by_day_category_type": {
+      "pass": true,
+      "cells": 22,
+      "differences": {}
+    },
+    "C4_purchases_per_day": {
+      "pass": true,
+      "per_day": {
+        "2026-12-16": {
+          "purchases": 3,
+          "value_ghs": "695.21"
+        },
+        "2026-12-17": {
+          "purchases": 1952,
+          "value_ghs": "4474284.72"
+        }
+      },
+      "differences": {}
+    },
+    "C5_scoreboard_equals_raw": {
+      "pass": true,
+      "mismatched_cells": 0,
+      "scoreboard_events": 64729,
+      "raw_events": 64729,
+      "scoreboard_purchases": 1955
+    },
+    "C6_files_read_whole": {
+      "pass": true,
+      "note": null,
+      "files_in_manifest": 624,
+      "partially_read": {},
+      "not_yet_read": 0,
+      "not_yet_read_sample": []
+    },
+    "C7_batch_log_adds_up": {
+      "pass": true,
+      "batches": 131,
+      "sum_inserted": 64729,
+      "rows_in_table": 64729,
+      "sum_valid": 71969,
+      "sum_duplicates": 7240
+    }
+  },
+  "all_pass": true
+}
+docker : RECONCILIATION PASS
+At line:1 char:587
++ ... tch {} } }; docker compose exec -T spark python3 /opt/kloudkart/jobs/ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (RECONCILIATION PASS:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

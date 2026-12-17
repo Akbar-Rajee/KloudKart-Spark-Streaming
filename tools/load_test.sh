@@ -9,7 +9,7 @@
 # separate database per design (never the live tables). The generator runs as
 # shipped, paced with --rate and capped with --max-batches.
 # Results: evidence/stage7/load_results.jsonl (one JSON line per design x step).
-set -u
+set -euo pipefail
 export MSYS_NO_PATHCONV=1
 DESIGN="${1:?spark|sparkarchive|poller}"; shift
 # sparkarchive = Spark with cleanSource=archive (processed files moved out of the folder)
@@ -34,7 +34,8 @@ spec() { case "$1" in
 psql_load() { docker compose exec -T db psql -U kloudkart -d "$DB" -Atc "$1"; }
 
 for STEP in $STEPS; do
-  read RATE FILES FLASH <<< "$(spec "$STEP")"
+  SPEC="$(spec "$STEP")"                    # unknown step: stops here (exit 2)
+  read -r RATE FILES FLASH <<< "$SPEC"
   Q="load_${DESIGN}_${STEP}_${RUN}"
   DIR="landing/load/${RUN}/${DESIGN}_${STEP}"
   mkdir -p "$DIR"
@@ -68,8 +69,9 @@ for STEP in $STEPS; do
 
   # 4. wait for the consumer to load every file (max 10 min)
   ONDISK=$(sed -n "s/^\([0-9]*\) file(s).*/\1/p" "$GEN")   # files written (archive may move them)
+  : "${ONDISK:?the generator log $GEN has no 'N file(s)' line: the feed did not finish}"
   for i in $(seq 1 300); do
-    N=$(psql_load "select count(*) from kloudkart.file_manifest where query_name='$Q'")
+    N=$(psql_load "select count(*) from kloudkart.file_manifest where query_name='$Q'") || N=0   # a DB hiccup: retry
     [ "$N" -ge "$ONDISK" ] && break; sleep 2
   done
   T_DRAINED=$(date +%s)

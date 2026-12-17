@@ -1,0 +1,5 @@
+2026-12-17T14:37:07Z  DRILL 1 initial state
+process : running (pid 33442 )33442
+status  : { "query_name": "shopper_events_v1", "state": "running", "restarts": 0, "heartbeat_utc": "2026-12-17T14:37:07.730863+00:00", "is_data_available": false, "message": "Getting offsets from FileStreamSource[file:/opt/kloudkart/landing/events_*.csv]", "last_batch_id": 129, "last_trigger_utc": "2026-12-17T14:36:42.245Z", "last_input_rows": 0, "last_duration_ms": { "latestOffset": 16420, "triggerExecution": 16421 }}
+database: last batch 128 committed 2026-12-17 13:21:01.191834+00:00 (4569.0 s ago); its worst file latency 29.36 s
+{"ts": "2026-12-17T14:37:02+00:00", "event": "check", "state": "OK", "lag_s": 0.0, "oldest_waiting_s": 0.0, "files_waiting": 0, "oldest_waiting_file": null, "recent_batch_worst_s": 0.0, "last_commit_utc": "2026-12-17T13:21:01.191834+00:00"}
