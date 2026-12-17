@@ -174,12 +174,13 @@ KloudKart-Spark-Streaming/
 - **Result:** `evidence/stage8/SUMMARY.md`, `postmortem.md`. Drill 1: killed 6 ms into batch 129's transaction, rolled back whole, replayed once; reconcile PASS (624 files, 64,729 events). Drill 2: unique shoppers/buyers shipped as v2 (new checkpoint, history rebuilt from raw, one-active-version guard refused a mistaken v1 start); switch-over unexplained events 0; reconcile PASS (706 files). Six gaps fixed (stale status, dead-vs-slow alert, re-read latency, active-version guard, view rollback, runbook timings). Attempt 1 of Drill 2 failed on CRLF line endings: recorded, not hidden.
 
 ### Stage 9 — Improvement + memo
-- [ ] One improvement (candidate: **live cart-abandonment / conversion alert per category** — exactly what Nana missed in last month's phone-accessories sale)
-- [ ] `memo_to_nana.md`: one page, no tool names, yes/no on re-upload risk, right-sizing answer, what we couldn't verify
+- [x] One improvement: **checkout-drop warning per category** to the promotion owner (ADR-007, `jobs/checkout_watch.py`, `sql/006_checkout_watch.sql`, service `checkout-watch`)
+- [x] `memo_to_nana.md`: one page, no tool names, yes/no on re-upload risk, right-sizing answer, what we couldn't verify
+- **Result:** backtest at every minute of the real feed: 0 alerts (z alone would have fired 5 times; the size test held them). End to end on a recreated sale (23% → 9%): FIRING after 2 checks, RESOLVED after 3, both emails delivered. ~1.1 ms a check, 21 MiB. Found: the simulator re-sends identical events under the same cohort (3,008 rejected, 0 inserted).
 
 ### Stage 10 — Stretch: queue swap
 - [ ] Redpanda topic, `--sink kafka`, same job with a different source, `--replay` onto the topic proven safe
-- [ ] ADR 006: offsets, consumer groups, partitions, retention, dated recommendation
+- [ ] ADR-008: offsets, consumer groups, partitions, retention, dated recommendation
 
 ### Final — Rubric walk-through
 - [ ] Every rubric row checked against an artefact in the repo; no secrets in git history.

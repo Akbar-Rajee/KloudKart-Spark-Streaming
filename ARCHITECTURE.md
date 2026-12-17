@@ -17,9 +17,9 @@ flowchart TB
 
     subgraph pg ["PostgreSQL 16: schema kloudkart"]
         raw[("shopper_events<br/>raw, one row per event")]
-        sb[("scoreboard_minute<br/>minute x category")]
-        side[("quarantine_events<br/>batch_log, file_manifest<br/>scoreboard_late_arrivals")]
-        views["Views: v_scoreboard_minute / today<br/>v_batch_latency, v_file_latency"]
+        sb[("scoreboard_minute_v2 (live)<br/>minute x category<br/>+ scoreboard_sessions_v2")]
+        side[("quarantine_events<br/>batch_log, file_manifest<br/>scoreboard_late_arrivals<br/>active_version")]
+        views["Views: v_scoreboard_minute / today<br/>v_batch_latency, v_file_latency<br/>v_checkout_watch"]
     end
 
     sink --> raw & sb & side
@@ -28,6 +28,9 @@ flowchart TB
     monitor["Freshness monitor<br/>own container, every 10 s"] -. reads .-> landing
     monitor -. reads .-> side
     monitor -- "FIRING / RESOLVED" --> mail["Email to data on-call<br/>(Mailpit in the lab)"]
+
+    watch["Checkout-drop watch<br/>own container, every 60 s"] -. reads .-> views
+    watch -- "CHECKOUT DROP / RESOLVED" --> promo["Email to promotion owner<br/>(Mailpit in the lab)"]
 
     ops["Ops: ops.sh, reconcile.py,<br/>rebuild_scoreboard.sql, runbook.md"] -.-> spark
     ops -.-> pg
@@ -43,7 +46,9 @@ flowchart TB
 | **Checkpoint** `checkpoints/<query>/` | Spark's record of which files are done | Never deleted to "fix" a crash (runbook §7) |
 | **PostgreSQL** | Raw events (source of truth), scoreboard (summary), quarantine, batch and file logs, late-arrival log, analyst views | ADR-003: late events always counted in their own minute; a minute is "settled" after 30 min, and changes after that are logged |
 | **Freshness monitor** `jobs/freshness_monitor.py` | Separate container; lag = worst of (oldest unloaded file, worst recent batch) | ADR-005: 30 s threshold, 10 s checks, fire after 2, clear after 3, remind every 15 min |
-| **Ops** | `ops.sh` (start/stop/kill/status/logs), `reconcile.py` (independent re-read of every file vs the DB, 7 checks), `rebuild_scoreboard.sql` | `runbook.md` |
+| **Checkout-drop watch** `jobs/checkout_watch.py` + `sql/006_checkout_watch.sql` | Separate container; per category, cart-to-purchase rate over the last 15 min vs the 2 h before | ADR-007: alert only when the fall is large (≥ 40%) **and** not chance (z ≤ −3); same fire/clear rules as ADR-005; to the promotion owner |
+| **Versions** `active_version` table | Which query name and scoreboard version may write. v1 = counts; v2 (live since Drill 2) adds distinct shoppers and buyers | The job refuses to start as any other version; `ops` and `reconcile` follow it (runbook §6) |
+| **Ops** | `ops.sh` (start/stop/kill/status/logs), `reconcile.py` (independent re-read of every file vs the DB, 7 checks), `rebuild_scoreboard.sql` / `rebuild_scoreboard_v2.sql` | `runbook.md` |
 
 ## How a file flows (one micro-batch)
 1. The shop's export finishes writing `events_000123_….csv` in `landing/`.
@@ -59,8 +64,10 @@ flowchart TB
 | Exactly-once in effect | 3 guards in one transaction | Kill tests before/after commit, `kill -9` mid-feed, re-upload of 50 files: totals unchanged, reconcile 7/7 |
 | Nothing silently lost | Quarantine with reason; late data never dropped; checkpoint guard | Reconcile C1–C7 (incl. source line of every event); guard tests |
 | ≤ 30 s fresh | Micro-batches every 5 s | `latency_report.md`; load test `evidence/stage7` |
-| Someone is told when it breaks | Freshness monitor → email | Fired and cleared on real outages (`evidence/stage5`) |
+| Someone is told when it breaks | Freshness monitor → email | Fired and cleared on real outages (`evidence/stage5`, Drill 1) |
+| One writer at a time | `active_version` + start-up guard | Mistaken v1 start refused after the cutover (`evidence/stage8/drill2_04_active_version_guard.txt`) |
+| The business is told when buyers stop paying | Checkout-drop watch → email | 0 false alarms backtested on the real feed; fired and cleared on a recreated sale (`evidence/stage9`) |
 
 ## Alternatives built or planned
 - **Plain-Python poller** (`jobs/poller.py`): same parsing rules, same writer, no Spark. Proven to load identical rows; measured against Spark in the load test (ADR-006).
-- **Kafka/Redpanda queue** instead of a folder (Stage 10, ADR planned): `SOURCE=kafka` hook exists in the job.
+- **Kafka/Redpanda queue** instead of a folder (Stage 10, ADR-008 planned): `SOURCE=kafka` hook exists in the job.

@@ -73,13 +73,24 @@ Who: data on-call. Target: act within 15 minutes (a `[STILL FIRING]` reminder co
 6. Tell Nana's analyst, in plain words: "the live board is about N minutes behind; it will catch up by itself, nothing is lost; I will tell you when it is current."
 7. After `RESOLVED`: run the reconciler (section 8) and note the incident (time down, cause) for the weekly review.
 
+## 4b. Alert: `[CHECKOUT DROP] <category>: only N% of carts became purchases`
+Who: the **promotion owner on duty** (promotions desk), not data on-call. It is a business alert: the numbers are fresh, and they say shoppers have stopped paying. The email lists the first steps (try a purchase to the end, compare the offer, decide while the sale runs).
+
+Data on-call is involved only if the promotion owner thinks the numbers are wrong:
+1. Is the data fresh? If a freshness alert (section 4) is firing, the watch is already holding itself; fix that first.
+2. What does the watch see? `docker compose exec -T db psql -U kloudkart -d kloudkart -c "select * from kloudkart.v_checkout_watch"`
+3. Is the minute data behind it right? Reconcile (section 8).
+4. Is the watch running? `docker compose ps checkout-watch`; its log is `logs\checkout_watch.log` (one line a minute). Start it with `docker compose --profile alerts up -d checkout-watch`; state is saved, so a restart does not re-send.
+
+Settings and why: `decisions/ADR-007-checkout-drop-watch.md`. It flags a fall of 40% or more and stays quiet on milder falls.
+
 ## 5. Drill 1: the job was killed in the middle of a batch
 What happened: the process died (kill -9, out of memory, machine reboot) while a batch was being written.
 What you need to know: the batch's database transaction was either **committed whole** or **rolled back whole**; there is no half-written state. On start, Spark replays the unfinished batch: if the database already has it, the job logs `batch_skipped_already_committed` and moves on; if not, it writes it once.
 1. `ops status`: expect `process : NOT RUNNING`. **Trust the `process` line.** The line below it is the dead job's last words, labelled `LAST status the job wrote (… STALE)`; it may still say `"state": "running"`.
 2. Save the evidence before touching anything:
    ```powershell
-   Copy-Item logs\shopper_events_v1.log "logs\incident_$(Get-Date -Format yyyyMMdd_HHmm).log"
+   Copy-Item logs\shopper_events_v2.log "logs\incident_$(Get-Date -Format yyyyMMdd_HHmm).log"
    ```
 3. `ops start`. **Do not delete or edit the checkpoint folder.** It is what tells Spark which files are done.
 4. `ops logs 10`: expect the next batch to commit (or `batch_skipped_already_committed` for the replayed one), then normal batches.
@@ -136,7 +147,7 @@ The checkpoint is `checkpoints/<QUERY_NAME>/`. It must stay in step with the dat
 **`ops start` says `REFUSED by the checkpoint guard`:**
 | Message | Meaning | Fix |
 |---|---|---|
-| `checkpoint … is empty but the database already has batches 0..N` | someone deleted or moved the checkpoint | Find out who and why. If the folder can be put back **exactly**, put it back and start. Otherwise start as a new version: `-e QUERY_NAME=shopper_events_v1b` (section 6, steps 4–7). Safe: it re-reads `landing/` and duplicates are rejected |
+| `checkpoint … is empty but the database already has batches 0..N` | someone deleted or moved the checkpoint | Find out who and why. If the folder can be put back **exactly**, put it back and start. Otherwise start as a new version with a new name, e.g. `shopper_events_v2b` (section 6, steps 4–7: set it active first, or the start is refused). Safe: it re-reads `landing/` and duplicates are rejected |
 | `checkpoint is N batches behind the database` | an old copy of the checkpoint was restored | Same: start as a new version |
 | `database is N batches behind the checkpoint` | the database was restored from a backup | Start as a new version: it re-reads `landing/` and refills the gap. Then rebuild the scoreboard (section 8) |
 
@@ -176,9 +187,10 @@ It prints before/after totals and `mismatched_cells_must_be_0 = 0`. Tested on a 
 ## 11. Where things are
 | What | Where |
 |---|---|
-| Job log (JSON, one line per batch) | `logs\shopper_events_v1.log`; raw Spark output `logs\shopper_events_v1.stdout` |
-| Job heartbeat | `logs\status_shopper_events_v1.json` |
+| Job log (JSON, one line per batch) | `logs\<query name>.log`, e.g. `logs\shopper_events_v2.log` (the active version, section 6); raw Spark output `logs\<query name>.stdout` |
+| Job heartbeat | `logs\status_<query name>.json` |
 | Alert log / alert state | `logs\freshness_monitor.log`, `logs\alert_state.json` |
+| Checkout-drop watch log / state | `logs\checkout_watch.log`, `logs\checkout_watch_state.json` |
 | Alerts inbox | http://localhost:8025 |
 | Why things are built this way | `decisions/ADR-*.md` |
 | Escalate to | data engineering lead (owner of this pipeline); for the shop export, the e-commerce platform owner |

@@ -1,0 +1,94 @@
+# Checkout-drop watch, end-to-end test in a scratch database (kloudkart_cwtest), 2026-12-17T15:48:43Z
+# Fabricated scenario: 2 h normal (each category ~20-27 carts/min, each cart bought with chance 23%),
+# then the last 15 min Phones and Accessories doubles its carts (flash sale) but each cart is bought with chance 10%.
+# Purchases are random draws, not fixed numbers. Watch run with CHECK_EVERY_S=5 (60 in service).
+ setseed 
+---------
+ 
+(1 row)
+
+
+## The watch's view, before:
+        category        | recent_carts | recent_purchases | recent_pct | normal_pct | expected_purchases |   z   |    verdict    
+------------------------+--------------+------------------+------------+------------+--------------------+-------+---------------
+ Appliances             |          351 |               82 |       23.4 |       22.9 |               80.3 |  0.22 | normal
+ Fashion                |          339 |               81 |       23.9 |       22.9 |               77.8 |  0.42 | normal
+ Groceries              |          339 |               56 |       16.5 |       22.4 |               76.0 | -2.60 | normal
+ Phones and Accessories |          733 |               64 |        8.7 |       22.6 |              165.7 | -8.98 | CHECKOUT DROP
+(4 rows)
+
+## Running the watch (real code, real email to Mailpit). Run inside the freshness-monitor container, so it inherited that container's REMIND_MINUTES=15; the service default is 30.
+## 15:49:08 Checkout fixed: recent Phones carts redrawn at the usual 23%
+        category        | recent_carts | recent_purchases | recent_pct | normal_pct | expected_purchases |  z   | verdict 
+------------------------+--------------+------------------+------------+------------+--------------------+------+---------
+ Phones and Accessories |          734 |              169 |       23.0 |       22.3 |              163.7 | 0.47 | normal
+(1 row)
+
+## Watch log:
+{"ts": "2026-12-17T15:48:48+00:00", "event": "watch_start", "check_every_s": 5.0, "breach_checks": 2, "clear_checks": 3, "remind_minutes": 15.0, "to": "promotions-desk@kloudkart.local"}
+{"ts": "2026-12-17T15:48:49+00:00", "event": "check", "categories": {"Appliances": ["normal", "23.4", "22.9", 0.22], "Fashion": ["normal", "23.9", "22.9", 0.42], "Groceries": ["normal", "16.5", "22.4", -2.6], "Phones and Accessories": ["CHECKOUT DROP", "8.7", 
+{"ts": "2026-12-17T15:48:54+00:00", "event": "check", "categories": {"Appliances": ["normal", "23.4", "22.9", 0.22], "Fashion": ["normal", "23.9", "22.9", 0.42], "Groceries": ["normal", "16.5", "22.4", -2.6], "Phones and Accessories": ["CHECKOUT DROP", "8.7", 
+{"ts": "2026-12-17T15:48:54+00:00", "event": "alert_sent", "kind": "FIRING", "category": "Phones and Accessories", "subject": "[CHECKOUT DROP] Phones and Accessories: only 8.7% of carts became purchases in the last 15 min (normally 22.6%)"}
+{"ts": "2026-12-17T15:48:59+00:00", "event": "check", "categories": {"Appliances": ["normal", "23.4", "22.9", 0.22], "Fashion": ["normal", "23.9", "22.9", 0.42], "Groceries": ["normal", "16.5", "22.4", -2.6], "Phones and Accessories": ["CHECKOUT DROP", "8.7", 
+{"ts": "2026-12-17T15:49:04+00:00", "event": "check", "categories": {"Appliances": ["normal", "22.6", "23.1", -0.21], "Fashion": ["normal", "24.3", "22.8", 0.65], "Groceries": ["normal", "16.6", "22.4", -2.55], "Phones and Accessories": ["CHECKOUT DROP", "9.3"
+{"ts": "2026-12-17T15:49:09+00:00", "event": "check", "categories": {"Appliances": ["normal", "22.6", "23.1", -0.21], "Fashion": ["normal", "24.3", "22.8", 0.65], "Groceries": ["normal", "16.6", "22.4", -2.55], "Phones and Accessories": ["CHECKOUT DROP", "9.3"
+{"ts": "2026-12-17T15:49:14+00:00", "event": "check", "categories": {"Appliances": ["normal", "22.6", "23.1", -0.21], "Fashion": ["normal", "24.3", "22.8", 0.65], "Groceries": ["normal", "16.6", "22.4", -2.55], "Phones and Accessories": ["normal", "23.0", "22.
+{"ts": "2026-12-17T15:49:19+00:00", "event": "check", "categories": {"Appliances": ["normal", "22.6", "23.1", -0.21], "Fashion": ["normal", "24.3", "22.8", 0.65], "Groceries": ["normal", "16.6", "22.4", -2.55], "Phones and Accessories": ["normal", "23.0", "22.
+{"ts": "2026-12-17T15:49:24+00:00", "event": "check", "categories": {"Appliances": ["normal", "22.6", "23.1", -0.21], "Fashion": ["normal", "24.3", "22.8", 0.65], "Groceries": ["normal", "16.6", "22.4", -2.55], "Phones and Accessories": ["normal", "23.0", "22.
+{"ts": "2026-12-17T15:49:24+00:00", "event": "alert_sent", "kind": "RESOLVED", "category": "Phones and Accessories", "subject": "[RESOLVED] Phones and Accessories: checkouts back to normal (23.0% of carts bought; drop lasted 0m30s)"}
+{"ts": "2026-12-17T15:49:29+00:00", "event": "check", "categories": {"Appliances": ["normal", "22.6", "23.1", -0.21], "Fashion": ["normal", "24.3", "22.8", 0.65], "Groceries": ["normal", "16.6", "22.4", -2.55], "Phones and Accessories": ["normal", "23.0", "22.
+{"ts": "2026-12-17T15:49:34+00:00", "event": "check", "categories": {"Appliances": ["normal", "22.6", "23.1", -0.21], "Fashion": ["normal", "24.3", "22.8", 0.65], "Groceries": ["normal", "16.6", "22.4", -2.55], "Phones and Accessories": ["normal", "23.0", "22.
+{"ts": "2026-12-17T15:49:39+00:00", "event": "check", "categories": {"Appliances": ["normal", "22.6", "23.1", -0.21], "Fashion": ["normal", "24.3", "22.8", 0.65], "Groceries": ["normal", "16.6", "22.4", -2.55], "Phones and Accessories": ["normal", "23.0", "22.
+{"ts": "2026-12-17T15:49:44+00:00", "event": "check", "categories": {"Appliances": ["normal", "22.6", "23.1", -0.21], "Fashion": ["normal", "24.3", "22.8", 0.65], "Groceries": ["normal", "16.6", "22.4", -2.55], "Phones and Accessories": ["normal", "23.0", "22.
+{"ts": "2026-12-17T15:49:49+00:00", "event": "check", "categories": {"Appliances": ["normal", "22.6", "23.1", -0.21], "Fashion": ["normal", "24.3", "22.8", 0.65], "Groceries": ["normal", "16.6", "22.4", -2.55], "Phones and Accessories": ["normal", "23.0", "22.
+{"ts": "2026-12-17T15:49:54+00:00", "event": "check", "categories": {"Appliances": ["normal", "22.6", "23.1", -0.21], "Fashion": ["normal", "24.3", "22.8", 0.65], "Groceries": ["normal", "16.6", "22.4", -2.55], "Phones and Accessories": ["normal", "23.0", "22.
+{"ts": "2026-12-17T15:49:59+00:00", "event": "check", "categories": {"Appliances": ["normal", "22.6", "23.1", -0.21], "Fashion": ["normal", "24.3", "22.8", 0.65], "Groceries": ["normal", "16.6", "22.4", -2.55], "Phones and Accessories": ["normal", "23.0", "22.
+
+## Emails received by promotions-desk@kloudkart.local (Mailpit): 2
+
+----- received 2026-12-17T15:48:54.046Z -----
+Subject: [CHECKOUT DROP] Phones and Accessories: only 8.7% of carts became purchases in the last 15 min (normally 22.6%)
+
+[CHECKOUT DROP] Phones and Accessories: only 8.7% of carts became purchases in the last 15 min (normally 22.6%)
+
+What this means: Shoppers in this category are adding to cart but far fewer than usual are paying. The fall is too large to be chance at this much traffic.
+
+Category:                         Phones and Accessories
+Carts in the last 15 minutes:     733
+Purchases in the same minutes:    64 (about 165.7 expected at the usual rate)
+Carts bought, last 15 minutes:    8.7%
+Carts bought, the 2 hours before: 22.6%
+Checked at (UTC):                 2026-12-17T15:48:54+00:00
+Drop first seen (UTC):            2026-12-17T15:48:54+00:00
+
+What to do first (promotion owner on duty):
+ 1. Try to buy something in this category on the live site, on a phone, to the end
+    of payment. A broken step (payment, delivery fee, stock, an error) is the most
+    common cause and the quickest to fix.
+ 2. If checkout works: compare the offer with what shoppers see elsewhere (price
+    after discount, delivery cost and time). Carts without purchases during a sale
+    usually mean the deal is not good enough at the last step.
+ 3. Decide while the sale is still running: fix, extend or deepen the offer, or
+    accept it, and note the decision for the sale review.
+If the numbers themselves look wrong, forward this to the data on-call.
+
+Live view for the analyst: kloudkart.v_checkout_watch
+
+----- received 2026-12-17T15:49:24.116Z -----
+Subject: [RESOLVED] Phones and Accessories: checkouts back to normal (23.0% of carts bought; drop lasted 0m30s)
+
+[RESOLVED] Phones and Accessories: checkouts back to normal (23.0% of carts bought; drop lasted 0m30s)
+
+What this means: Shoppers in this category are again buying at about their usual rate.
+
+Category:                         Phones and Accessories
+Carts in the last 15 minutes:     734
+Purchases in the same minutes:    169 (about 163.7 expected at the usual rate)
+Carts bought, last 15 minutes:    23.0%
+Carts bought, the 2 hours before: 22.3%
+Checked at (UTC):                 2026-12-17T15:49:24+00:00
+Drop first seen (UTC):            2026-12-17T15:48:54+00:00
+
+No action needed. Note what was changed, if anything, for the sale review.
+
+Live view for the analyst: kloudkart.v_checkout_watch

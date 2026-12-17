@@ -15,6 +15,7 @@ All measured on: streaming container **2 CPU / 4 GiB**; PostgreSQL 16 (unpinned)
 | Does it survive traffic tripling? | Plain ×3: yes (p95 15.3 s). ×3 during a flash sale: no (p95 29.7 s, 9 of 180 files late) | `load_test_report.md` |
 | Is Spark justified at this volume? | **No.** A plain Python poller with the same rules and writer held p95 ≤ 10.4 s up to ×40 today's volume, using ~11% of one CPU and 32 MiB; Spark's folder listing is its bottleneck | `decisions/ADR-006-is-spark-justified.md` |
 | Incident drills | Drill 1 (killed mid-batch) and Drill 2 (checkpoint-breaking change shipped as a new version) both recovered with reconciliation `PASS` | `postmortem.md`, `evidence/stage8/SUMMARY.md` |
+| Improvement: is anyone told when shoppers stop paying? | Yes: a checkout-drop warning per category to the promotion owner. 0 false alarms backtested on the real feed; fired and cleared on a recreated sale (23% → 9%); ~1 ms a check | `decisions/ADR-007-checkout-drop-watch.md`, `evidence/stage9/` |
 
 ## Prerequisites
 - Docker Desktop with Compose v2 (tested: Docker Desktop on Windows 11, WSL2 backend)
@@ -37,7 +38,7 @@ Run every command from the repo root.
    ```
 3. Create the schema, the product catalogue and the views (all idempotent):
    ```powershell
-   Get-Content sql\001_schema.sql, sql\002_seed_catalogue.sql, sql\003_views.sql, sql\004_scoreboard_v2.sql | docker compose exec -T db psql -U kloudkart -d kloudkart -v ON_ERROR_STOP=1
+   Get-Content sql\001_schema.sql, sql\002_seed_catalogue.sql, sql\003_views.sql, sql\004_scoreboard_v2.sql, sql\006_checkout_watch.sql | docker compose exec -T db psql -U kloudkart -d kloudkart -v ON_ERROR_STOP=1
    ```
 4. Check the runtime is wired correctly (Spark, JDBC, psycopg, mounts):
    ```powershell
@@ -45,7 +46,7 @@ Run every command from the repo root.
    ```
 5. Start the alerting (inbox at http://localhost:8025) and the streaming job:
    ```powershell
-   docker compose --profile alerts up -d mailpit freshness-monitor
+   docker compose --profile alerts up -d mailpit freshness-monitor checkout-watch
    docker compose exec -T spark bash /opt/kloudkart/jobs/ops.sh start
    ```
 6. Start the feed (the lab's simulator, run as shipped):
@@ -79,7 +80,8 @@ Full picture with a diagram: `ARCHITECTURE.md`. In short:
 | Freshness alert, fired and cleared | `jobs/freshness_monitor.py`, `decisions/ADR-005-freshness-alert.md`, `evidence/stage5/` |
 | Load test + "Is Spark justified at this volume?" | `load_test_report.md`, `decisions/ADR-006-is-spark-justified.md` |
 | Runbook, both drills, postmortem | `runbook.md`, `evidence/stage8/SUMMARY.md`, `postmortem.md` |
-| Memo to Nana, one improvement | in progress (Stage 9, `LAB_PLAN.md`) |
+| Memo to Nana | `memo_to_nana.md` |
+| One improvement beyond the brief | checkout-drop warning: `decisions/ADR-007-checkout-drop-watch.md`, `jobs/checkout_watch.py`, `sql/006_checkout_watch.sql`, `evidence/stage9/` |
 | Stretch: queue swap ADR | not started (Stage 10) |
 
 ## Repository layout
@@ -93,26 +95,28 @@ Full picture with a diagram: `ARCHITECTURE.md`. In short:
 ├── load_test_report.md      load steps, Spark vs simpler design
 ├── runbook.md               on-call operations and recovery
 ├── postmortem.md            Drill 1, blameless
+├── memo_to_nana.md          one page for the Head of Operations
 ├── docker-compose.yml       services (adapted from the supplied file, see course/README.md)
 ├── event_generator.py       the lab's feed simulator (unmodified)
 ├── .env.example             settings template (copy to .env)
 ├── .gitattributes           LF line endings for everything the containers run
 ├── .gitignore
 ├── course/                  supplied brief and requirements register, with an index
-├── decisions/               ADR-001 … ADR-006
-├── evidence/                stage1, stage3 … stage8: logs, query output, SUMMARY files
+├── decisions/               ADR-001 … ADR-007
+├── evidence/                stage1, stage3 … stage9: logs, query output, SUMMARY files
 ├── jobs/                    runs inside the Spark container
 │   ├── stream_events.py     the streaming job
 │   ├── poller.py            the simpler design (plain Python), for ADR-006
 │   ├── reconcile.py         independent re-read of every file vs the database
-│   ├── freshness_monitor.py the alert
+│   ├── freshness_monitor.py the freshness alert (data on-call)
+│   ├── checkout_watch.py    the checkout-drop alert (promotion owner)
 │   ├── compare_designs.py   proves two runs loaded identical data
 │   ├── profile_feed.py      Stage 1 batch profiler
 │   ├── smoke_test.py        runtime wiring check
 │   ├── ops.sh               start / stop / kill / status / logs
 │   └── common/              parsing.py (Spark), pyparse.py (plain Python), pg_sink.py (the writer)
 ├── spark/Dockerfile         Spark image (base pinned by digest)
-├── sql/                     001–005 schema and views in order; rebuild, snapshot and switch scripts
+├── sql/                     001–006 schema, views and the checkout watch; rebuild, snapshot and switch scripts
 └── tools/                   host-side helpers: feed replay, load test, generator-log check, impact estimate
 ```
 Not in Git, created at run time: `.env`, `landing/` (the feed), `checkpoints/` (Spark's progress), `logs/`.
@@ -127,5 +131,7 @@ Not in Git, created at run time: `.env`, `landing/` (the feed), `checkpoints/` (
 - **Folder listing grows with the day.** Spark re-lists `landing/` every trigger: 10–28 s at ~650 files. A full trading day (~28,800 files) would break the 30 s promise. Fix before go-live: ADR-006 (move to the lightweight design, or archive processed files). Postmortem action 4.
 - **Restart costs ~90 s of freshness** (Java start, warm-up, first listing). The alert fires during every restart.
 - One machine, one run per load step: no repeated runs, so no error bars (`load_test_report.md`, caveats).
-- The alert reaches a mailbox, not a phone (postmortem action 5).
+- The alerts reach a mailbox, not a phone (postmortem action 5).
+- The checkout-drop warning has fired only on a recreated sale: the simulator's shoppers never change how often they buy. It flags falls of 40% or more, 9–13 min after they start (by calculation); milder falls are not flagged (ADR-007).
+- Re-running the simulator under the same cohort re-sends the same events (same IDs), so it adds no new data: all 3,008 were rejected as duplicates (`evidence/stage9/same_cohort_rerun.txt`).
 - The database runs as a single application user (`kloudkart`), not split into reader and writer roles.

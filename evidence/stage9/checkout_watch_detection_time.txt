@@ -1,0 +1,11 @@
+# checkout_watch detection time by calculation (expected values; usual rate 23%)
+# carts per category per minute = events/s x 60 x 0.134 / 4 categories
+today, 27 events/s                 54 carts/min  buying falls to   0%: window says DROP after  7 min -> alert ~9 min after it starts
+today, 27 events/s                 54 carts/min  buying falls to  10%: window says DROP after 11 min -> alert ~13 min after it starts
+today, 27 events/s                 54 carts/min  buying falls to  15%: not detected (a fall to 15% is under the 'large' bar of 0.6 x 23% = 13.8%)
+flash sale, ~2x                   109 carts/min  buying falls to   0%: window says DROP after  7 min -> alert ~9 min after it starts
+flash sale, ~2x                   109 carts/min  buying falls to  10%: window says DROP after 11 min -> alert ~13 min after it starts
+flash sale, ~2x                   109 carts/min  buying falls to  15%: not detected (a fall to 15% is under the 'large' bar of 0.6 x 23% = 13.8%)
+tripled + flash, 162 events/s     326 carts/min  buying falls to   0%: window says DROP after  7 min -> alert ~9 min after it starts
+tripled + flash, 162 events/s     326 carts/min  buying falls to  10%: window says DROP after 11 min -> alert ~13 min after it starts
+tripled + flash, 162 events/s     326 carts/min  buying falls to  15%: not detected (a fall to 15% is under the 'large' bar of 0.6 x 23% = 13.8%)

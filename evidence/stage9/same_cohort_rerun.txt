@@ -1,0 +1,19 @@
+# Stage 9: re-running the simulator under the same cohort replays the same events
+# generator run as shipped (--cohort Cohort_1), 15:44:40-15:46:20 UTC, stopped once this was seen
+# checked 2026-12-17T15:46:51Z; live job shopper_events_v2
+ files | data_lines | first_batch | last_batch 
+-------+------------+-------------+------------
+    34 |       3039 |           8 |         14
+(1 row)
+
+ inserted | duplicates_rejected 
+----------+---------------------
+        0 |                3008
+(1 row)
+
+ raw_events | newest_scoreboard_minute 
+------------+--------------------------
+      67746 | 2026-12-17 11:41:00+00
+(1 row)
+
+# e.g. e-0971737262628 arrived again stamped 15:45:42; stored once, with its first time 11:37:13
