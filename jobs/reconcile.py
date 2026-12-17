@@ -1,0 +1,227 @@
+"""
+reconcile.py - proves the database holds exactly what the feed says it should.
+
+INDEPENDENT of the Spark pipeline on purpose: plain Python re-reads every file in
+the landing folder, applies the documented rules (data_findings.md section 5)
+with its own code, and compares the expected result with PostgreSQL. If the
+pipeline lost, double-counted, or mis-filed anything, a check fails.
+
+Run (inside the Spark container, which has python3 + psycopg; no Spark used):
+    python3 /opt/kloudkart/jobs/reconcile.py [--query shopper_events_v1] [--out FILE]
+
+Checks
+  C1  every distinct valid event in the files is in shopper_events, and nothing else
+  C2  every untrustworthy line is in quarantine_events (by line hash), and nothing else
+  C3  counts per day x category x event type match
+  C4  purchase count and value per day match
+  C5  scoreboard equals a GROUP BY over shopper_events (no double counting)
+  C6  every file was read whole (manifest line count = lines on disk)
+  C7  batch_log adds up: sum(inserted) = rows in shopper_events for the query
+Exit code 0 = all checks pass.
+"""
+import argparse
+import csv
+import hashlib
+import json
+import os
+import re
+import sys
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from pathlib import Path
+
+import psycopg
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--landing", default=os.environ.get("LANDING_DIR", "/opt/kloudkart/landing"))
+ap.add_argument("--query", default=None, help="limit C7 to one query name")
+ap.add_argument("--out", default=None, help="also write the JSON result here")
+ap.add_argument("--all", action="store_true",
+                help="expect EVERY file on disk to be loaded (use once the feed has stopped "
+                     "and the job has caught up). Default: judge only files the job has read, "
+                     "and report unread files separately, so a job that is merely behind "
+                     "does not fail the check.")
+args = ap.parse_args()
+
+TYPES = {"view": "view", "page_view": "view", "product_view": "view",
+         "add_to_cart": "add_to_cart", "cart_add": "add_to_cart", "addtocart": "add_to_cart",
+         "purchase": "purchase", "checkout": "purchase"}
+CATS = {"phones and accessories": "Phones and Accessories", "appliances": "Appliances",
+        "fashion": "Fashion", "groceries": "Groceries"}
+MIN_TS = datetime(2020, 1, 1, tzinfo=timezone.utc)
+
+conn = psycopg.connect(host=os.environ["PGHOST"], port=os.environ["PGPORT"],
+                       dbname=os.environ["PGDATABASE"], user=os.environ["PGUSER"],
+                       password=os.environ["PGPASSWORD"])
+# one consistent snapshot for every query below, so a batch committing while we
+# run cannot make the manifest and the event counts disagree
+conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
+cur = conn.cursor()
+cur.execute("SET search_path = kloudkart, public")
+cur.execute("SELECT product_id, category FROM ref_product")
+CATALOGUE = dict(cur.fetchall())
+cur.execute("SELECT source_file, data_lines FROM file_manifest")
+MANIFEST = dict(cur.fetchall())
+
+
+def parse_ts(s):
+    s = (s or "").strip()
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S%z", "%d/%m/%Y %H:%M"):
+        try:
+            d = datetime.strptime(s, fmt)
+            if fmt.endswith("%z") and not re.search(r"[+-]\d\d:\d\d$", s):
+                continue
+            return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    if re.fullmatch(r"\d{12,14}", s):
+        return datetime.fromtimestamp(int(s) / 1000, tz=timezone.utc)
+    return None
+
+
+def price(p, cur_):
+    p, c = (p or "").strip(), (cur_ or "").strip().upper()
+    if not re.fullmatch(r"\d+(\.\d{1,2})?", p) or c not in ("GHS", "GHP"):
+        return None
+    v = Decimal(p)
+    return (v / 100).quantize(Decimal("0.01")) if c == "GHP" else v
+
+
+def count_fields(line):
+    return len(next(csv.reader([line])))
+
+
+expected = {}            # event_id -> (sort key, record)
+quarantine = {}          # line_hash -> reason
+files_on_disk = {}       # name -> data lines
+skipped_unread = []
+for f in sorted(Path(args.landing).glob("events_*.csv")):
+    if not args.all and f.name not in MANIFEST:
+        skipped_unread.append(f.name)
+        continue
+    landed = datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc)
+    lines = [ln for ln in f.read_text(encoding="utf-8").splitlines() if ln != ""]
+    headers = [ln for ln in lines if ln.startswith("event_id,")]
+    width = count_fields(headers[0]) if headers else max(count_fields(ln) for ln in lines)
+    data = [(i, ln) for i, ln in enumerate(lines, 1) if not ln.startswith("event_id,")]
+    files_on_disk[f.name] = len(data)
+    for line_no, ln in data:
+        r = next(csv.reader([ln]))
+        h = hashlib.sha256(ln.encode("utf-8")).hexdigest()
+        reason = None
+        if len(r) < width:
+            reason = "truncated_row"
+        else:
+            r = (r + [""] * 13)[:13]
+            ts = parse_ts(r[1])
+            qty = r[7].strip()
+            if not re.fullmatch(r"e-[0-9a-f]{13}", r[0].strip()):
+                reason = "invalid_event_id"
+            elif ts is None:
+                reason = "invalid_event_time"
+            elif not (MIN_TS <= ts <= landed + timedelta(hours=1)):
+                reason = "implausible_event_time"
+            elif TYPES.get(r[6].strip().lower()) is None:
+                reason = "unknown_event_type"
+            elif not re.fullmatch(r"-?\d+", qty) or int(qty) < 1:
+                reason = "invalid_quantity"
+        if reason is None:
+            pid = r[4].strip()
+            pid = int(pid) if re.fullmatch(r"\d{1,9}", pid) else None
+            label = CATS.get(re.sub(r"\s+", " ", r[5].replace("&", "and").strip()).lower())
+            category = CATALOGUE.get(pid) or label
+            if category is None:
+                reason = "unknown_category"
+        if reason:
+            quarantine.setdefault(h, reason)
+            continue
+        key = (landed, f.name, line_no)
+        rec = {"event_type": TYPES[r[6].strip().lower()], "category": category,
+               "day": ts.date().isoformat(), "qty": int(qty), "price": price(r[8], r[9])}
+        eid = r[0].strip()
+        if eid not in expected or key < expected[eid][0]:
+            expected[eid] = (key, rec)
+
+result = {"checked_at": datetime.now(timezone.utc).isoformat(), "landing": args.landing,
+          "mode": "all files on disk" if args.all else "files the job has read",
+          "unread_files_excluded": len(skipped_unread),
+          "files_on_disk": len(files_on_disk), "data_lines_on_disk": sum(files_on_disk.values()),
+          "expected_events": len(expected), "expected_quarantine": len(quarantine), "checks": {}}
+
+
+def check(name, ok, **detail):
+    result["checks"][name] = {"pass": bool(ok), **detail}
+
+
+# C1 events
+cur.execute("SELECT event_id FROM shopper_events")
+db_ids = {r[0] for r in cur.fetchall()}
+missing, extra = set(expected) - db_ids, db_ids - set(expected)
+check("C1_events_exact", not missing and not extra, expected=len(expected), in_db=len(db_ids),
+      missing=len(missing), unexpected=len(extra), missing_sample=sorted(missing)[:5])
+
+# C2 quarantine
+cur.execute("SELECT line_hash, reason FROM quarantine_events")
+db_q = dict(cur.fetchall())
+check("C2_quarantine_exact", set(db_q) == set(quarantine) and all(db_q[k] == v for k, v in quarantine.items() if k in db_q),
+      expected=len(quarantine), in_db=len(db_q), by_reason=dict(Counter(quarantine.values())))
+
+# C3 day x category x type
+exp_c = Counter((r["day"], r["category"], r["event_type"]) for _, r in expected.values())
+cur.execute("""SELECT (event_time AT TIME ZONE 'UTC')::date::text, category, event_type, count(*)
+               FROM shopper_events GROUP BY 1,2,3""")
+db_c = {(d, c, t): n for d, c, t, n in cur.fetchall()}
+diff = {f"{k}": (exp_c.get(k, 0), db_c.get(k, 0)) for k in set(exp_c) | set(db_c) if exp_c.get(k, 0) != db_c.get(k, 0)}
+check("C3_counts_by_day_category_type", not diff, cells=len(exp_c), differences=diff)
+
+# C4 purchases per day: count and value (known prices)
+exp_p = Counter()
+exp_v = Counter()
+for _, r in expected.values():
+    if r["event_type"] == "purchase":
+        exp_p[r["day"]] += 1
+        if r["price"] is not None:
+            exp_v[r["day"]] += r["price"] * r["qty"]
+cur.execute("""SELECT (event_time AT TIME ZONE 'UTC')::date::text, count(*),
+                      coalesce(sum(quantity * unit_price_ghs), 0)
+               FROM shopper_events WHERE event_type = 'purchase' GROUP BY 1""")
+db_p = {d: (n, v) for d, n, v in cur.fetchall()}
+pdiff = {d: {"expected": (exp_p[d], str(exp_v[d])), "db": [db_p.get(d, (0, 0))[0], str(db_p.get(d, (0, 0))[1])]}
+         for d in set(exp_p) | set(db_p)
+         if (exp_p[d], exp_v[d]) != (db_p.get(d, (0, 0))[0], db_p.get(d, (0, Decimal(0)))[1])}
+check("C4_purchases_per_day", not pdiff,
+      per_day={d: {"purchases": exp_p[d], "value_ghs": str(exp_v[d])} for d in sorted(exp_p)}, differences=pdiff)
+
+# C5 scoreboard vs raw
+cur.execute("SELECT count(*) FROM v_scoreboard_mismatch")
+mm = cur.fetchone()[0]
+cur.execute("SELECT coalesce(sum(views+add_to_carts+purchases),0), coalesce(sum(purchases),0) FROM scoreboard_minute")
+sb_total, sb_purch = cur.fetchone()
+check("C5_scoreboard_equals_raw", mm == 0 and sb_total == len(db_ids), mismatched_cells=mm,
+      scoreboard_events=int(sb_total), raw_events=len(db_ids), scoreboard_purchases=int(sb_purch))
+
+# C6 files read whole
+man = MANIFEST
+partial = {k: (man[k], files_on_disk[k]) for k in man if k in files_on_disk and man[k] != files_on_disk[k]}
+pending = sorted((set(files_on_disk) - set(man)) | set(skipped_unread))
+check("C6_files_read_whole", not partial, files_in_manifest=len(man), partially_read=partial,
+      not_yet_read=len(pending), not_yet_read_sample=pending[:5])
+
+# C7 batch log
+qf = "WHERE query_name = %s" if args.query else ""
+qa = (args.query,) if args.query else ()
+cur.execute(f"SELECT coalesce(sum(inserted),0), coalesce(sum(valid_rows),0), coalesce(sum(duplicates),0), count(*) FROM batch_log {qf}", qa)
+ins, valid, dups, batches = cur.fetchone()
+cur.execute(f"SELECT count(*) FROM shopper_events {qf}", qa)
+n_q = cur.fetchone()[0]
+check("C7_batch_log_adds_up", ins == n_q and valid == ins + dups, batches=batches,
+      sum_inserted=int(ins), rows_in_table=n_q, sum_valid=int(valid), sum_duplicates=int(dups))
+
+result["all_pass"] = all(c["pass"] for c in result["checks"].values())
+text = json.dumps(result, indent=2, default=str)
+print(text)
+if args.out:
+    Path(args.out).write_text(text)
+print("RECONCILIATION", "PASS" if result["all_pass"] else "FAIL", file=sys.stderr)
+sys.exit(0 if result["all_pass"] else 1)

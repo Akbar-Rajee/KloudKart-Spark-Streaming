@@ -118,30 +118,32 @@ KloudKart-Spark-Streaming/
 - **Result:** normal 26.7 ev/s, flash 58.4 ev/s; 31,999 → 31,330 distinct events, all reconciled; 15 findings + 10 decoys in `data_findings.md`. Catalogue seeded (`sql/002_seed_catalogue.sql`).
 
 ### Stage 2 — Database design → `sql/`
-- [ ] `shopper_events` (raw, PK `event_id`), `quarantine_events` (raw line + reason), `event_id_conflicts`
-- [ ] `batch_log` (sentinel + per-batch metrics: rows in, inserted, duplicates, quarantined, landed→committed latency)
-- [ ] `file_manifest` (rows seen per file → reconciliation, catches half-read files)
-- [ ] `category_scoreboard_minute` (per minute × category: views, carts, purchases)
-- [ ] Views for Nana's analyst: today's scoreboard, freshness
+- [x] `shopper_events` (raw, PK `event_id`), `quarantine_events` (raw line + reason), `event_id_conflicts`
+- [x] `batch_log` (sentinel + per-batch metrics: rows in, inserted, duplicates, quarantined, landed→committed latency)
+- [x] `file_manifest` (rows seen per file → reconciliation, catches half-read files)
+- [x] `scoreboard_minute` (per minute × category: views, carts, purchases)
+- [x] Views for Nana's analyst: today's scoreboard, freshness
 - **Checkpoint:** DDL applies cleanly twice (idempotent DDL).
 
 ### Stage 3 — Streaming job  *(rubric: Apply, Apply/Create)*
-- [ ] `readStream` on the landing folder (file source, explicit schema, file-landed time from metadata)
-- [ ] Parse with **built-in functions only** (no Python UDFs): normalise types, timestamps, prices, categories
-- [ ] Split valid vs quarantine, keep the original line + reason
-- [ ] Watermark + late-data policy (threshold decided from the data, defended in an ADR)
-- [ ] `foreachBatch` → one PostgreSQL transaction: sentinel → insert events `RETURNING` → scoreboard increment → quarantine → manifest
-- [ ] Trigger interval chosen against the 30 s budget
-- [ ] ADRs: **001 writing to PostgreSQL**, **002 duplicate safety (raw + scoreboard)**, **003 late data**, **004 malformed rows**
+- [x] `readStream` on the landing folder (file source, explicit schema, file-landed time from metadata)
+- [x] Parse with **built-in functions only** (no Python UDFs): normalise types, timestamps, prices, categories
+- [x] Split valid vs quarantine, keep the original line + reason
+- [x] Watermark + late-data policy (threshold decided from the data, defended in an ADR)
+- [x] `foreachBatch` → one PostgreSQL transaction: sentinel → insert events `RETURNING` → scoreboard increment → quarantine → manifest
+- [x] Trigger interval chosen against the 30 s budget
+- [x] ADRs: **001 writing to PostgreSQL**, **002 duplicate safety (raw + scoreboard)**, **003 late data**, **004 malformed rows**
 - **Checkpoint:** job runs continuously, picks up files as they land, numbers appear in PostgreSQL.
+- **Result (run 1, 5-min feed, 2 CPU / 4 GiB):** 100 files, landed→queryable p50 4.9 s, p95 7.5 s, max 14.8 s, 0 over 30 s; strict reconciliation 7/7 PASS (`evidence/stage3/`).
 
 ### Stage 4 — Prove it  *(proof, not claims)*
-- [ ] `tools/reconcile.py`: re-reads the landing folder independently and compares with the database (distinct event_ids, per-category counts, scoreboard = sum of raw)
-- [ ] **Re-upload test**: `--replay` → raw count and scoreboard **unchanged**
-- [ ] **Kill test** (rehearsal for Drill 1): `kill -9` mid-batch, restart, reconcile
-- [ ] Out-of-order / late file test
-- [ ] Measure landed→queryable per batch (p50/p95/max) → `latency_report.md`
+- [x] `jobs/reconcile.py`: re-reads the landing folder independently and compares with the database (distinct event_ids, per-category counts, scoreboard = sum of raw)
+- [x] **Re-upload test**: `--replay` → raw count and scoreboard **unchanged**
+- [x] **Kill test** (rehearsal for Drill 1): `kill -9` mid-batch, restart, reconcile
+- [x] Out-of-order / late file test
+- [x] Measure landed→queryable per batch (p50/p95/max) → `latency_report.md`
 - **Checkpoint:** before/after counts saved in `evidence/`, all equal.
+- **Result:** re-upload, out-of-order/late, and three kill tests (before commit, after commit, kill -9) all reconcile 7/7; summary in `evidence/stage4/SUMMARY.md`; `latency_report.md` written; warm-up cut first-batch time 9.8 s → 2.9 s.
 
 ### Stage 5 — Freshness alert  *(rubric: Operations)*
 - [ ] `tools/freshness_alert.py`: checks every N s whether landed→queryable > 30 s (or nothing committed while files are waiting)

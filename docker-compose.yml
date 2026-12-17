@@ -82,6 +82,9 @@ services:
       - ${CHECKPOINT_DIR:-./checkpoints}:/opt/kloudkart/checkpoints
       - ./jobs:/opt/kloudkart/jobs
       - ./event_generator.py:/opt/kloudkart/event_generator.py:ro
+      # added (ADR-001): job logs live OUTSIDE checkpoints/ so that deleting a
+      # checkpoint during an incident never deletes the evidence of it
+      - ./logs:/opt/kloudkart/logs
     ports:
       - "${SPARK_UI_PORT:-4040}:4040"    # Spark UI while a job is running
     command: ["sleep", "infinity"]

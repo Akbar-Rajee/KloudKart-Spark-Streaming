@@ -1,0 +1,15 @@
+-[ RECORD 1 ]---------+--------------------
+taken_at_utc          | 2026-12-17 11:46:52
+raw_events            | 9985
+raw_purchases         | 290
+raw_purchase_value    | 608738.75
+sb_views              | 8448
+sb_carts              | 1247
+sb_purchases          | 290
+sb_purchase_value     | 608738.75
+quarantined           | 93
+files_read            | 180
+batches               | 66
+duplicates_rejected   | 3940
+scoreboard_mismatches | 0
+

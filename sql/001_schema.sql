@@ -98,10 +98,14 @@ CREATE TABLE IF NOT EXISTS batch_log (
     inserted          integer     NOT NULL,         -- genuinely new events
     duplicates        integer     NOT NULL,         -- valid rows whose event_id already existed
     quarantined       integer     NOT NULL,
+    late_beyond_threshold integer NOT NULL DEFAULT 0,  -- new events > 30 min late
     min_landed_at     timestamptz,
     max_landed_at     timestamptz,
     PRIMARY KEY (query_name, batch_id)
 );
+
+-- forward-compatible upgrade for databases created before this column existed
+ALTER TABLE batch_log ADD COLUMN IF NOT EXISTS late_beyond_threshold integer NOT NULL DEFAULT 0;
 
 -- --------------------------------------------------------------- file manifest
 -- Every file the job read, with the line count it saw. The reconciler compares
@@ -132,6 +136,23 @@ CREATE TABLE IF NOT EXISTS scoreboard_minute (
     updated_at          timestamptz NOT NULL DEFAULT clock_timestamp(),
     PRIMARY KEY (window_start, category)
 ) WITH (fillfactor = 70);
+-- ----------------------------------------------------------- late arrivals
+-- Late-data policy (ADR-003): a scoreboard minute is "settled" 30 minutes after
+-- it ends (the feed shows NO event arriving 30 min - 2 h late; 99.6% arrive
+-- within 30 min). An event arriving after that is still counted (Finance must
+-- match), but the change to a settled minute is recorded here so the analyst
+-- can see exactly which past figures moved, when, and by how much.
+CREATE TABLE IF NOT EXISTS scoreboard_late_arrivals (
+    query_name    text        NOT NULL,
+    batch_id      bigint      NOT NULL,
+    window_start  timestamptz NOT NULL,
+    category      text        NOT NULL,
+    events        integer     NOT NULL,
+    purchases     integer     NOT NULL,
+    recorded_at   timestamptz NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY (query_name, batch_id, window_start, category)
+);
+
 -- fillfactor 70: the same few rows are updated every batch. Free space on each
 -- page lets PostgreSQL do HOT (heap-only tuple) updates that skip index writes,
 -- so the table does not bloat during a two-hour flash sale.

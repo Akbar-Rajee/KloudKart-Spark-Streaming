@@ -1,0 +1,8 @@
+11:51:51 kill -9 issued
+2026-12-17T11:51:52Z ops.sh kill -9 pid 7088
+killed
+2026-12-17T11:50:42 INFO kloudkart {"event": "query_started", "id": "c40b7b3f-533a-4189-89c8-80c9e1376c7d", "run_id": "b
+2026-12-17T11:50:54 INFO kloudkart {"event": "batch_skipped_already_committed", "batch_id": 67}
+2026-12-17T11:51:46 INFO kloudkart catalogue loaded: 26 products
+11:52:02 restart issued
+started: shopper_events_v1 (pid 7437); log: logs/shopper_events_v1.log

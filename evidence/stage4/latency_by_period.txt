@@ -1,0 +1,9 @@
+              period               | files | p50_s | p95_s | max_s  | over_30s 
+-----------------------------------+-------+-------+-------+--------+----------
+ a) normal live feed               |   100 |   4.9 |   7.5 |  14.76 |        0
+ b) re-upload burst (50 files)     |    50 |  12.6 |  20.0 |  21.00 |        0
+ c) recovery-test feed             |     6 |  69.1 | 101.2 | 101.69 |        6
+ d) stale backlog, reversed (test) |    30 |   7.4 |   9.7 |   9.77 |        0
+ e) landed during kill -9 outage   |    25 |  53.5 |  66.9 |  68.69 |       25
+(5 rows)
+
