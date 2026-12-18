@@ -1,0 +1,6 @@
+[1] Spark 4.1.3 master=local[*] defaultParallelism=2
+[2] JDBC read OK: PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu | db_now=2026-12-18 19:57:58.416073
+[3] psycopg transaction OK (select 1 -> 1)
+[4] /opt/kloudkart/landing visible and writable
+[4] /opt/kloudkart/checkpoints visible and writable
+SMOKE TEST PASSED

@@ -1,0 +1,86 @@
+{
+  "checked_at": "2026-12-18T19:59:17.549709+00:00",
+  "source": "folder /opt/kloudkart/landing and its archive",
+  "mode": "all files on disk",
+  "unread_files_excluded": 0,
+  "files_on_disk": 800,
+  "data_lines_on_disk": 96058,
+  "expected_events": 77361,
+  "expected_quarantine": 856,
+  "checks": {
+    "C1_events_exact": {
+      "pass": true,
+      "expected": 77361,
+      "in_db": 77361,
+      "missing": 0,
+      "unexpected": 0,
+      "first_delivered_on_another_day": 0,
+      "missing_sample": [],
+      "wrong_source_line": 0,
+      "wrong_source_line_sample": []
+    },
+    "C2_quarantine_exact": {
+      "pass": true,
+      "expected": 856,
+      "in_db": 856,
+      "by_reason": {
+        "invalid_quantity": 411,
+        "truncated_row": 202,
+        "invalid_event_time": 243
+      }
+    },
+    "C3_counts_by_day_category_type": {
+      "pass": true,
+      "cells": 22,
+      "differences": {}
+    },
+    "C4_purchases_per_day": {
+      "pass": true,
+      "per_day": {
+        "2026-12-16": {
+          "purchases": 5,
+          "value_ghs": "819.57"
+        },
+        "2026-12-17": {
+          "purchases": 2362,
+          "value_ghs": "5368957.74"
+        }
+      },
+      "differences": {}
+    },
+    "C5_scoreboard_equals_raw": {
+      "pass": true,
+      "scoreboard": "v2",
+      "mismatched_cells": 0,
+      "scoreboard_events": 77361,
+      "raw_events": 77361,
+      "scoreboard_purchases": 2367
+    },
+    "C6_files_read_whole": {
+      "pass": true,
+      "note": null,
+      "files_in_manifest": 800,
+      "partially_read": {},
+      "not_yet_read": 0,
+      "not_yet_read_sample": []
+    },
+    "C7_batch_log_adds_up": {
+      "pass": true,
+      "batches": 179,
+      "sum_inserted": 77361,
+      "rows_in_table": 77361,
+      "sum_valid": 169618,
+      "sum_duplicates": 92257
+    },
+    "C8_archive_safe": {
+      "pass": true,
+      "archive": "/opt/kloudkart/landing/_archive/opt/kloudkart/landing",
+      "files_archived": 799,
+      "archived_but_not_loaded": 0,
+      "archived_but_not_loaded_sample": [],
+      "in_landing_and_archive": []
+    }
+  },
+  "seconds": 23.6,
+  "all_pass": true
+}

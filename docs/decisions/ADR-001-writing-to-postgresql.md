@@ -37,4 +37,4 @@ Supporting choices:
 - **Cost:** the batch passes through the driver's memory. At ~300 bytes a row, 100,000 rows is ~30 MB against a 2 GB driver, so the limit is far above any measured batch. `MAX_FILES_PER_TRIGGER=500` bounds a catch-up batch after downtime (500 files × ≤283 rows ≈ 140,000 rows).
 - **Flip point:** if a single batch regularly exceeds ~500,000 rows, switch to the staging-table alternative.
 - **If wrong:** a too-large batch would fail with a driver out-of-memory error. The query restarts from its checkpoint, no data is lost, and the fix is a lower `MAX_FILES_PER_TRIGGER`.
-- One change was made to a provided file (`docker-compose.yml`: the `./logs` mount); everything else runs as shipped.
+- This decision needed one change to a provided file (`docker-compose.yml`: the `./logs` mount). Later decisions changed it further (alert services, digest-pinned images, archiving; listed in `course/README.md`); the generator runs as shipped.

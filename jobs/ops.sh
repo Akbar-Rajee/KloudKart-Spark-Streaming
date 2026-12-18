@@ -52,8 +52,9 @@ case "${1:-status}" in
     # only look at log lines written AFTER this start, never an older run's
     BEFORE=$(wc -l < "$OUT")
     nohup spark-submit "$JOB" >> "$OUT" 2>&1 &
-    # Start-up includes a first listing of landing/, which grows through the
-    # day (86 s in Drill 1, 2026-12-17), so allow 300 s by default; START_WAIT_S overrides.
+    # Start-up includes a first listing of landing/: ~25 s with archiving on (the
+    # default since 2026-12-18), but 86-91 s when the day's files stay in landing/
+    # (Drill 1, 2026-12-17), so allow 300 s by default; START_WAIT_S overrides.
     WAIT_S="${START_WAIT_S:-300}"
     for _ in $(seq 1 $((WAIT_S / 2))); do
       sleep 2

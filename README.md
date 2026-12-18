@@ -5,7 +5,7 @@ Kloud Kart's shop export drops a small CSV file of shopper events (views, cart a
 Built with Spark 4.1.3 Structured Streaming and PostgreSQL 16 in Docker, for the Module 5B lab (`course/`).
 
 ## Results at a glance
-All measured on: streaming container **2 CPU / 4 GiB**; PostgreSQL 16 (unpinned); host i7-10510U (4 cores / 8 threads), 31 GB, Windows 11 + Docker Desktop (WSL2).
+All measured on: streaming container **2 CPU / 4 GiB**; PostgreSQL 16.16 (no CPU limit); host i7-10510U (4 cores / 8 threads), 31 GB, Windows 11 + Docker Desktop (WSL2).
 
 | Question | Answer | Evidence |
 |---|---|---|

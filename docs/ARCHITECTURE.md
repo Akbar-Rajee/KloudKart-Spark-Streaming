@@ -63,7 +63,7 @@ flowchart TB
 | Guarantee | Mechanism | Proof |
 |---|---|---|
 | Exactly-once in effect | 3 guards in one transaction | Kill tests before/after commit, `kill -9` mid-feed, re-upload of 50 files: totals unchanged, reconcile 7/7 |
-| Nothing silently lost | Quarantine with reason; late data never dropped; checkpoint guard | Reconcile C1–C7 (incl. source line of every event); guard tests |
+| Nothing silently lost | Quarantine with reason; late data never dropped; checkpoint guard | Reconcile C1–C8 (incl. source line of every event; C8: no file archived before it was loaded); guard tests |
 | ≤ 30 s fresh | Micro-batches every 5 s | `docs/reports/latency_report.md`; load test `evidence/stage7` |
 | Someone is told when it breaks | Freshness monitor → email | Fired and cleared on real outages (`evidence/stage5`, Drill 1) |
 | One writer at a time | `active_version` + start-up guard | Mistaken v1 start refused after the cutover (`evidence/stage8/drill2_04_active_version_guard.txt`) |

@@ -1,0 +1,19 @@
+                k                 |   v    
+----------------------------------+--------
+ lines read (manifest)            | 96058
+ lines read (batch log)           | 171372
+ kept (inserted)                  | 77361
+ duplicates refused               | 92257
+ quarantined (batch log)          | 1754
+ rows in shopper_events           | 77361
+ rows in quarantine_events        | 856
+ quarantine rows with no reason   | 0
+ quarantine rows missing raw line | 0
+(9 rows)
+
+    query_name     | batches | lines | kept  | dups  | quar | unexplained 
+-------------------+---------+-------+-------+-------+------+-------------
+ shopper_events_v1 |     136 | 75314 | 66282 |  8265 |  767 |           0
+ shopper_events_v2 |      43 | 96058 | 11079 | 83992 |  987 |           0
+(2 rows)
+

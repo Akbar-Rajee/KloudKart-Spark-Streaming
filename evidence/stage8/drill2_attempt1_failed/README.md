@@ -8,4 +8,4 @@ Effect: from 14:58:16 to 15:01 the analyst views showed the v2 board, which miss
 (50 minute-cells behind). No event was lost or double-counted: the raw table had every event (66,282), and v1's board was complete.
 
 Recovered by attempt 2 (`../drill2_*.txt`), which starts by re-running `sql/003_views.sql` (views back on the complete v1 board).
-Lessons are in `docs/operations/postmortem.md` (contributing factors) and the runbook: every step checks the previous one's exit code.
+Lessons are in `evidence/stage8/SUMMARY.md` (Drill 2 and "Fixes made because of the drills"), `.gitattributes` (shell scripts forced to LF) and the runbook: every step checks the previous one's exit code.

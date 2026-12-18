@@ -16,7 +16,7 @@ While new shop files were arriving, the streaming job was killed with `kill -9` 
 | How long | First late file landed 14:39:44; board current again at 14:45:06 (batch 130 committed); alert resolved 14:45:49 |
 | Worst delay | **312 s** (file landed → queryable), against a 30 s promise |
 | Data affected | 80 files, **5,566 events** (284 + 5,282) arrived late; purchases on the board went 1,793 → 1,955 once they loaded |
-| Lost or double-counted | **None.** Raw events 59,163 → 64,729 = +5,566 exactly; scoreboard mismatches 0; reconciliation `ALL PASS` over 624 files, 0 wrong source lines (`drill1_05_reconcile.txt`) |
+| Lost or double-counted | **None.** Raw events 59,163 → 64,729 = +5,566 exactly; scoreboard mismatches 0; reconciliation `RECONCILIATION PASS` over 624 files, 0 wrong source lines (`drill1_05_reconcile.txt`) |
 
 ## Timeline (UTC)
 | Time | Event | Source |
@@ -68,7 +68,7 @@ While new shop files were arriving, the streaming job was killed with `kill -9` 
 |---|---|---|---|---|
 | 1 | `ops status` labels a dead job's last status as `STALE` with its age | Pipeline owner | 2026-12-17 | **Done** (`jobs/ops.sh`) |
 | 2 | Alert email shows the active job's heartbeat age and says "PROBABLY NOT RUNNING OR HUNG" when it is older than 30 s; follows the active version after a cutover | Pipeline owner | 2026-12-17 | **Done** (`jobs/freshness_monitor.py`) |
-| 3 | Runbook: start-up takes ~90 s; read `process:` first, not the status line | Pipeline owner | 2026-12-17 | **Done** (`docs/operations/runbook.md` §2, §5) |
-| 4 | Stop the listing cost growing with the day: move ingestion to the lightweight design (ADR-005), or archive processed files, **before the first full trading day** (~28,800 files/day at today's rate) | Pipeline owner, with Nana's approval of the change window | before go-live | Open, decision in `docs/decisions/ADR-005-is-spark-justified.md`. **Done 2026-12-18**: archiving tested (91 min at today's rate, 0 files over 30 s, `docs/reports/load_test_report.md`) and switched on in the live job (`evidence/stage8/archive_switch_2026-12-18/`). A full day is still untested |
+| 3 | Runbook: start-up took ~90 s (~25 s since archiving, 18 Dec); read `process:` first, not the status line | Pipeline owner | 2026-12-17 | **Done** (`docs/operations/runbook.md` §2, §5) |
+| 4 | Stop the listing cost growing with the day: move ingestion to the lightweight design (ADR-005), or archive processed files, **before the first full trading day** (~28,800 files/day at today's rate) | Pipeline owner, with Nana's approval of the change window | before go-live | **Done 2026-12-18** (decision in `docs/decisions/ADR-005-is-spark-justified.md`): archiving tested (91 min at today's rate, 0 files over 30 s, `docs/reports/load_test_report.md`) and switched on in the live job (`evidence/stage8/archive_switch_2026-12-18/`). A full day is still untested |
 | 5 | Page the on-call phone, not only email, when the alert is still firing after 15 minutes | On-call lead | next on-call review | Open |
 | 6 | Cut the 31 s warm-up, or run it while the previous copy is still draining (blue/green start) | Pipeline owner | after action 4 | Open |

@@ -1,0 +1,3 @@
+invalid_quantity|411
+invalid_event_time|243
+truncated_row|202

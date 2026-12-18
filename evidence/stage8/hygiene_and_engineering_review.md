@@ -30,17 +30,17 @@
 | Finding | Measured | Action |
 |---|---|---|
 | Freshness monitor read the details of **every** file in `landing/` on every 10 s check | 0.83–0.87 s per check at 706 files (0.25 CPU container); would be ~100 s at a full day's ~28,800 files, longer than the check interval | **Fixed**: lists names only, and reads details only of files not yet confirmed loaded: **0.009–0.010 s** per check, same answer; a waiting file is still detected (`monitor_check_cost.txt`) |
-| Spark's file source re-lists and checks every file every trigger | 10–28 s per trigger at 624–706 files; it was why the first files after an idle hour took 50 s (Drill 1) | Not fixable inside Spark's file source (its `cleanSource=archive` was tested in Stage 7: no help under load). Decision and fix plan: ADR-005, postmortem action 4 |
-| A new query version re-reads every file to find the few it has not seen | 686 files re-read in ~1.5 min, 80,751 duplicate rows rejected (Drill 2) | Accepted: it is the safe way to catch files that land during the switch. History comes from the raw table, not from the re-read |
-| Start-up ~90 s (Java, 31 s warm-up, first listing) | Drill 1: 86 s | Documented in the runbook; postmortem action 6 |
+| Spark's file source re-lists and checks every file every trigger | 10–28 s per trigger at 624–706 files; it was why the first files after an idle hour took 50 s (Drill 1) | Not fixable inside Spark's file source (its `cleanSource=archive` was tested in Stage 7: no help under load). Decision and fix plan: ADR-005, postmortem action 4. **18 Dec:** archiving switched on for the live job; at today's rate (not under ×10 load) it keeps the folder small: 91 min, 0 files over 30 s |
+| A new query version re-reads every file to find the few it has not seen | 686 files re-read in ~1.5 min, 80,751 duplicate rows rejected (Drill 2) | Accepted: it is the safe way to catch files that land during the switch. History comes from the raw table, not from the re-read. **18 Dec:** with archiving on, only the few files still in `landing/` are re-read (15 were waiting in the rehearsal, `drill2_archive_rehearsal_2026-12-18/`) |
+| Start-up ~90 s (Java, 31 s warm-up, first listing) | Drill 1: 86 s | Documented in the runbook; postmortem action 6. **18 Dec:** ~25 s with archiving on (22-24 s measured) |
 
 ## Trade-offs made deliberately
 | Choice | Gain | Cost |
 |---|---|---|
 | Aggregation in PostgreSQL inside each batch's transaction, not in Spark state | Crash safety and duplicate safety come from one database transaction; most scoreboard changes deploy without touching the checkpoint | The database does the summing (2–17% CPU average in the load test) |
 | Distinct shoppers kept as rows (`scoreboard_sessions_v2`), not as an approximate count | Exact, and correct under re-uploads (proved) | One row per shopper per minute per category (43,060 rows for 67,746 events); grows with traffic, so it needs a retention rule before go-live |
-| Re-read everything on a new version | Nothing landing during the switch can be missed | ~1.5 min of re-reading; the alert is protected from it |
-| Keep Spark for now (ADR-005) | Proven, drilled, documented | Over-sized for the volume, and listing-bound before the end of a trading day |
+| Re-read everything on a new version | Nothing landing during the switch can be missed | ~1.5 min of re-reading; the alert is protected from it. **18 Dec:** with archiving on, only the files still in `landing/` are re-read |
+| Keep Spark for now (ADR-005) | Proven, drilled, documented | Over-sized for the volume, and listing-bound before the end of a trading day. **18 Dec:** archiving switched on; 91 min at today's rate with no file over 30 s; a full day untested |
 
 ## Anti-patterns removed
 | Anti-pattern | Where it was | Now |

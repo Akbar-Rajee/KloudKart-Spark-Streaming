@@ -4,7 +4,7 @@
 **Answer: yes, in steady operation, with wide margin** (p95 7.5 s, worst 14.8 s, 0 of 100 files over 30 s). It is **not** met while the job is down or restarting (a crash costs 40–70 s of freshness), which is what the freshness alert is for.
 
 ## Machine (every number below)
-Spark 4.1.3 container pinned to **2 CPUs / 4 GiB** (driver 2 GiB), local mode, `defaultParallelism=2`; PostgreSQL 16 unpinned on the same host. Host: Intel i7-10510U (4 cores / 8 threads), 31 GB RAM, Windows 11 + Docker Desktop (WSL2). `landing/` and `checkpoints/` are Windows bind mounts. Details: [evidence/environment.md](../../evidence/environment.md).
+Spark 4.1.3 container pinned to **2 CPUs / 4 GiB** (driver 2 GiB), local mode, `defaultParallelism=2`; PostgreSQL 16.16 on the same host with no CPU or memory limit. Host: Intel i7-10510U (4 cores / 8 threads), 31 GB RAM, Windows 11 + Docker Desktop (WSL2). `landing/` and `checkpoints/` are Windows bind mounts. Details: [evidence/environment.md](../../evidence/environment.md).
 
 ## How it is measured
 - **Landed** = the file's modification time (`_metadata.file_modification_time`), i.e. when the producer finished writing it.
@@ -50,7 +50,7 @@ The first batch after every restart spent ~9–11 s inside Spark compiling the p
 | Before (batches 66, 67, 68) | 9.8 s, 11.2 s, 9.9 s |
 | **After** (batch 70) | **2.9 s** |
 
-Warm-up itself takes ~13 s but happens before any file is waited on. `ops.sh start` returns only when the query is really listening (~29 s after the command).
+Warm-up itself takes ~13 s but happens before any file is waited on. `ops.sh start` returns only when the query is really listening (~29 s after the command at the time; 22-24 s with archiving on, 18 Dec).
 
 ## Recovery time (from the `kill -9` test)
 `kill -9` 11:51:52 → restart command 11:52:02 → first commit 11:52:40 → backlog cleared 11:52:48. **48 s from kill to first commit**, of which ~38 s was start-up. With the warm-up fix and an immediate restart, expect ~35 s from restart command to the first commit. A crash therefore always breaches 30 s for the files that land around it, so detection (freshness alert) and fast restart (runbook) matter more than shaving processing time.
@@ -58,7 +58,7 @@ Warm-up itself takes ~13 s but happens before any file is waited on. `ops.sh sta
 ## Risks to the 30-second target, and their margin
 | Risk | Today | When it bites | Mitigation |
 |---|---|---|---|
-| Listing a growing landing folder over the Windows bind mount | ~1–2.5 s with 100–200 files; **6.7–8.7 s with 540 files** (measured 2026-12-17 13:08, Stage 6); one batch reached 30.2 s | Many thousands of files (a full day is ~28,800 files at one per 3 s) | Archive processed files out of the watched folder, or put `landing/` on a Docker volume (compose file comments); measured under load in the load test |
+| Listing a growing landing folder over the Windows bind mount | ~1–2.5 s with 100–200 files; **6.7–8.7 s with 540 files** (measured 2026-12-17 13:08, Stage 6); one batch reached 30.2 s | Many thousands of files (a full day is ~28,800 files at one per 3 s) | **Done 2026-12-18:** processed files are archived out of the watched folder (`CLEAN_SOURCE=archive`; 91 min at today's rate, 0 files over 30 s; `load_test_report.md`). A Docker volume for `landing/` remains an option; measured under load in the load test |
 | Trigger wait | 5 s worst case | — | Could go to 2 s; costs more empty listings |
 | A large catch-up batch after downtime | 23 files in 3.1 s; 33 files in 3.8 s | Hours of backlog | `maxFilesPerTrigger` bounds each batch; a 1,909-line catch-up batch took ~4 s end to end (~450 events/s, roughly 15–20× the normal feed rate) |
 | Job crash | 40–70 s for files landing during the outage | Any crash | Freshness alert + runbook |

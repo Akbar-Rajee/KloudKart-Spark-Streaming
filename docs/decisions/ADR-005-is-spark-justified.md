@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Accepted, 2026-12-17 |
 | **Decision** | **No, not at this volume.** Keep the proven Spark job for today's live scoreboard; move ingestion to the plain-Python poller before traffic grows. |
-| **Evidence** | `docs/reports/load_test_report.md`, `evidence/stage7/` (14 load steps, per-step design comparisons, CPU/memory samples) |
+| **Evidence** | `docs/reports/load_test_report.md`, `evidence/stage7/` (14 load steps, a repeat of 6 of them on 18 Dec, the 91-minute run with archiving; per-step design comparisons, CPU/memory samples) |
 | **Measured on** | consumer container 2 CPU / 4 GiB; PostgreSQL 16.16; host i7-10510U 4C/8T, 31 GB, Windows 11 + Docker Desktop (WSL2) |
 
 ## Context
@@ -13,7 +13,7 @@ Kloud Kart's feed today is **~27 events/s in ~80-row CSV files, one every ~3 s**
 ## Decision
 **No, not at this volume.** The work per batch (split lines, parse, look up a 26-product catalogue, write to PostgreSQL) fits comfortably in one ordinary Python process. Spark adds cost and, here, a bottleneck, without adding anything the workload needs.
 
-1. **Today:** keep the proven Spark job running for the live scoreboard. At today's volume it meets the promise early in the day (p95 8.1 s), but not for a whole day: it slows as the day's folder grows (the slowest file in a batch waited 30.3-30.6 s once ~700 files had landed, `evidence/stage8/drill2_09_switchover_proof.txt`; README, known limitations). It is the system the drills, alert and runbook are written for. **Option B was switched on on 18 December** after it held the promise at today's rate for 91 minutes and 1,800 files with no file over 30 s and no upward trend (`docs/reports/load_test_report.md`, long run), and a kill mid-batch with it on reconciled exactly (`evidence/stage8/archive_switch_2026-12-18/`). A full day is untested.
+1. **Today:** keep the proven Spark job running for the live scoreboard. As delivered, it met the promise early in the day (p95 8.1 s) but not for a whole day: it slowed as the day's folder grew (the slowest file in a batch waited 30.3-30.6 s once ~700 files had landed, `evidence/stage8/drill2_09_switchover_proof.txt`; README, known limitations). It is the system the drills, alert and runbook are written for. **Option B was switched on on 18 December** after it held the promise at today's rate for 91 minutes and 1,800 files with no file over 30 s and no upward trend (`docs/reports/load_test_report.md`, long run), and a kill mid-batch with it on reconciled exactly (`evidence/stage8/archive_switch_2026-12-18/`). A full day is untested.
 2. **Before traffic grows** (promotion season, or any plan to triple): move ingestion to the poller. The cutover is the runbook's new-version procedure (§6): stop Spark, start the poller under its own query name; files Spark already loaded are rejected as duplicates by the database, so nothing is double-counted. Before that, repeat on the poller the Stage 4 crash tests and the Stage 5 alert test, and add poller commands to `ops.sh` and the runbook.
 3. **Until then**, if a flash sale is planned at ≥ ×3 traffic, treat it as a known risk: the freshness alert will fire, and data will catch up within ~35 s after the peak (measured).
 
@@ -32,7 +32,7 @@ Figures in brackets: the repeat on 18 December with other apps busy on the lapto
 |---|---:|---:|
 | Memory | ~1.4 GiB | ~27 MiB |
 | CPU (of one core, average) | 71% | 0.6% |
-| Start-up before first batch | ~30 s (JVM + warm-up) | < 1 s |
+| Start-up before first batch | ~25 s with archiving on (22-24 s measured; 86-91 s without, once `landing/` is full) | < 1 s |
 | State to keep in step | Spark checkpoint **and** database (needs the checkpoint guard) | the database only |
 
 Both designs loaded **exactly the same rows** at every step (`compare_<step>.json`) and on the live data (every column of every row).

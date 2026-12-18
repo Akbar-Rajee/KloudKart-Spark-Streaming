@@ -13,6 +13,10 @@ Configuration (environment variables, all optional except the PG* ones that
 docker compose injects from .env):
     QUERY_NAME             shopper_events_v1   names the checkpoint + sentinel rows
     SOURCE                 folder              folder | kafka (stretch)
+    SCOREBOARD_VERSION     v1                  v1 | v2: which board the batch writes (runbook section 6)
+    CLEAN_SOURCE           off                 archive: move each file to ARCHIVE_DIR once its batch
+                                               has committed (docker compose sets archive, 2026-12-18)
+    ARCHIVE_DIR            /opt/kloudkart/landing/_archive
     TRIGGER_SECONDS        5                   how often to look for new files
     MAX_FILES_PER_TRIGGER  500                 bounds a catch-up batch after downtime
     SETTLE_MINUTES         30                  late-data threshold (ADR-003)

@@ -112,7 +112,7 @@ Planned at the start, settled in Stage 10: see **Repository layout** in the root
 - [x] Watermark + late-data policy (threshold decided from the data, defended in an ADR)
 - [x] `foreachBatch` → one PostgreSQL transaction: sentinel → insert events `RETURNING` → scoreboard increment → quarantine → manifest
 - [x] Trigger interval chosen against the 30 s budget
-- [x] ADRs: **001 writing to PostgreSQL**, **002 duplicate safety (raw + scoreboard)**, **003 late data**, **004 malformed rows**
+- [x] ADRs: **001 writing to PostgreSQL**, **002 duplicate safety (raw + scoreboard)**, **003 late data**, **004 malformed rows** (later folded into `docs/reports/data_findings.md` §3; ADR-004 became the freshness alert, see Stage 10)
 - **Checkpoint:** job runs continuously, picks up files as they land, numbers appear in PostgreSQL.
 - **Result (run 1, 5-min feed, 2 CPU / 4 GiB):** 100 files, landed→queryable p50 4.9 s, p95 7.5 s, max 14.8 s, 0 over 30 s; strict reconciliation 7/7 PASS (`evidence/stage3/`).
 
@@ -145,7 +145,7 @@ Planned at the start, settled in Stage 10: see **Repository layout** in the root
 - [x] Find the breaking point or name the generator's ceiling
 - [x] ADR-005 with the verdict and the volume at which the answer flips
 - **Checkpoint:** results table + ADR whose verdict follows from the numbers.
-- **Result:** `docs/reports/load_test_report.md` (14 steps), `docs/decisions/ADR-005-is-spark-justified.md`: Spark holds 30 s to ×3, fails a ×3 flash sale (p95 29.7 s, 9 files late) and beyond (p95 300 s at ×40); bottleneck is file-source listing (to 112 s), not CPU; `cleanSource=archive` halves ×10, no help at ×40. Poller (same writer, identical rows at every step) p95 ≤ 10.4 s to ×40 at ~11% of one CPU, 32 MiB. Verdict: Spark not justified at this volume. Also: Spark `wholetext` bug found and fixed (58,278 rows repaired, reconciler lineage check added); `docs/ARCHITECTURE.md` added.
+- **Result:** `docs/reports/load_test_report.md` (14 steps; repeated in part and a 91-minute run on 18 Dec), `docs/decisions/ADR-005-is-spark-justified.md`: Spark holds 30 s to ×3, fails a ×3 flash sale (p95 29.7 s, 9 files late) and beyond (p95 300 s at ×40); bottleneck is file-source listing (to 112 s), not CPU; `cleanSource=archive` halves ×10, no help at ×40. Poller (same writer, identical rows at every step) p95 ≤ 10.4 s to ×40 at ~11% of one CPU, 32 MiB. Verdict: Spark not justified at this volume. Also: Spark `wholetext` bug found and fixed (58,278 rows repaired, reconciler lineage check added); `docs/ARCHITECTURE.md` added.
 
 ### Stage 8 — Incident drills (instructor-timed) → `docs/operations/postmortem.md`
 - [x] Drill 1: recover via runbook, reconcile, explain what was in flight
@@ -165,7 +165,7 @@ Planned at the start, settled in Stage 10: see **Repository layout** in the root
 - Also: ADRs cut to the six major decisions (malformed rows → `docs/reports/data_findings.md` §3, checkout watch → `docs/reports/improvement_checkout_watch.md`); documents moved under `docs/` with an index of decisions.
 
 ### Final — Rubric walk-through
-- [ ] Every rubric row checked against an artefact in the repo; no secrets in git history.
+- [x] Every rubric row checked against an artefact in the repo; no secrets in git history (password searched in every commit, 18 Dec: none).
 
 ---
 
@@ -173,7 +173,7 @@ Planned at the start, settled in Stage 10: see **Repository layout** in the root
 
 | Requirement / test | Command or method | Expected | Actual | Evidence | Status |
 |---|---|---|---|---|---|
-| Re-upload duplicate-safe | `--replay`, reconcile | counts unchanged | | | Not started |
-| Kill mid-batch | `kill -9`, restart, reconcile | counts exact | | | Not started |
-| Freshness < 30 s | batch_log latency | p95 < 30 s | | | Not started |
-| Alert fire/clear | pause job | 2 emails | | | Not started |
+| Re-upload duplicate-safe | `--replay`, reconcile | counts unchanged | 3,843 rows re-sent: raw 7,830 → 7,830, purchases 225 → 225, scoreboard unchanged | `evidence/stage4/SUMMARY.md` | Done |
+| Kill mid-batch | `kill -9`, restart, reconcile | counts exact | Drill 1: killed 6 ms into a transaction, batch replayed once, `RECONCILIATION PASS`; again with archiving on (18 Dec): PASS, C1-C8 | `evidence/stage8/SUMMARY.md`, `evidence/stage8/archive_switch_2026-12-18/` | Done |
+| Freshness < 30 s | batch_log latency | p95 < 30 s | p95 7.5 s early in the day; with archiving, 91 min at today's rate: p95 12.4 s, 0 files over 30 s. A full day untested | `docs/reports/latency_report.md`, `docs/reports/load_test_report.md` | Done (full day open) |
+| Alert fire/clear | pause job | 2 emails | FIRING at 46 s behind, RESOLVED after restart (down 2 min 43 s); silent through a normal flash sale | `evidence/stage5/demo_timeline.txt`, `evidence/stage5/alert_emails.txt` | Done |

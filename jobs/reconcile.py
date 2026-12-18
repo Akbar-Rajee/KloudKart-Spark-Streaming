@@ -26,6 +26,10 @@ Checks
   C8  archive is safe (CLEAN_SOURCE=archive): every archived file is in the manifest
       (a file moved before its batch committed would never be counted), and no file
       sits in both landing/ and the archive
+--day YYYY-MM-DD checks only the files that landed that day (UTC) and the rows
+loaded from them; C5, C7 and C8 still cover the whole table. Use it for the daily
+sign-off and after an incident: the full check grows with the archive.
+
 Exit code 0 = all checks pass.
 """
 import argparse

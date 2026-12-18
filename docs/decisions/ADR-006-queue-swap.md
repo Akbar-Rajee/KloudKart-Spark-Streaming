@@ -58,7 +58,7 @@ Nana does not need a queue today, but she has paid for rework before and wants t
 | Option | Why not now |
 |---|---|
 | **Swap now** | It needs the web team's export to publish to the topic (the simulator can; the real export is unverified), plus a broker to run, monitor and back up. One node with one replica is a new single point of failure. Five weeks before the fashion sale, that is new risk for no gain the poller does not give. |
-| **Stay on the folder with Spark** | Listing cost breaks the 30 s promise before the end of a trading day (ADR-005); not an option for go-live. |
+| **Stay on the folder with Spark** | Without archiving, listing cost broke the 30 s promise within a trading day; with archiving (on since 18 Dec) it held for 91 minutes at today's rate, but a full day is untested and ×3 flash still fails (ADR-005). Workable today, not the go-live recommendation. |
 | **Folder + plain poller** (ADR-005) | **Chosen for the fashion sale.** It already meets the target to ×40 with the least to operate. |
 | **Queue + plain poller** | Viable later; it would need a consumer group and commit-after-write, as above. |
 

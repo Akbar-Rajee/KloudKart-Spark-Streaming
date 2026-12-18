@@ -22,7 +22,7 @@ Run 2026-12-17 on the live pipeline with a live feed. Machine: streaming contain
 | Step | Result | File |
 |---|---|---|
 | Tested first | on a scratch database: incremental distinct counts = full recount over 360 files; rebuild = live writer; a re-upload changes nothing (0 inserted, 7,376 duplicates) | `drill2_00_pretest.txt` |
-| Attempt 1 (failed) | `ops.sh` had Windows line endings, so stop/start failed and the script carried on: views switched to a v2 board missing 1,331 events for ~5 min; nothing lost | `drill2_attempt1_failed/README.md` |
+| Attempt 1 (failed) | `ops.sh` had Windows line endings, so stop/start failed and the script carried on: views switched to a v2 board missing 1,331 events for ~3 min (14:58:16 to 15:01); nothing lost | `drill2_attempt1_failed/README.md` |
 | Before | 66,282 events; v1 board 55,408 views, 8,862 carts, 2,012 purchases | `drill2_01_before.txt`, `drill2_03_v1_stopped.txt` |
 | Old checkpoint | v1 stopped cleanly at batch 135; checkpoint untouched (kept 7 days for rollback) | `drill2_03_v1_stopped.txt` |
 | One writer | v2 declared active; **a plain `ops start` of v1 was refused** (exit 3, "the database says shopper_events_v2 … is the active version") | `drill2_04_active_version_guard.txt` |
@@ -32,7 +32,10 @@ Run 2026-12-17 on the live pipeline with a live feed. Machine: streaming contain
 | Freshness cost | no job ran from 15:02:16 to v2's first commit at 15:04:11: files landed then waited up to 159 s; normal again by 15:12 (18–31 s, listing-bound) | `drill2_09_switchover_proof.txt` |
 
 ## Drill 2 again, with archiving on (2026-12-18)
-Archiving means a new version can no longer get the day back by re-reading `landing/`, so the runbook's section 6 was followed again, on a test database with a feed running throughout (`drill2_archive_rehearsal_2026-12-18/`). Every step worked as written: starting v1 by mistake was refused, v2 started in 22 s and read only the 22 files waiting, the board rebuild gave its history (mismatch 0), and `RECONCILIATION PASS` held on all 8 checks (60 files, 58 archived, 4,714 events). The same day, `reconcile.py` gained `--day` (one day's files instead of the whole archive) and was shown to fail on a file archived or delivered but never loaded (`archive_switch_2026-12-18/09_negative_tests.txt`).
+Archiving means a new version can no longer get the day back by re-reading `landing/`, so the runbook's section 6 was followed again, on a test database with a feed running throughout (`drill2_archive_rehearsal_2026-12-18/`). Every step worked as written: starting v1 by mistake was refused, v2 started in 22 s and its first batch read only 22 files (15 waiting plus 7 that landed during start-up), the board rebuild gave its history (mismatch 0), and `RECONCILIATION PASS` held on all 8 checks (60 files, 58 archived, 4,714 events). The same day, `reconcile.py` gained `--day` (one day's files instead of the whole archive) and was shown to fail on a file archived or delivered but never loaded (`archive_switch_2026-12-18/09_negative_tests.txt`).
+
+## Validation on the live data (2026-12-18, evening)
+Read-only: smoke test passed; `reconcile.py --all` and `--day` for both days pass all 8 checks; every line read is accounted for (kept + duplicates refused + quarantined, 0 unexplained per job version); all 856 bad lines are in `quarantine_events` with their reason and raw text. `validation_2026-12-18/`.
 
 ## Fixes made because of the drills
 | Gap found | Fix | Where |
@@ -42,6 +45,6 @@ Archiving means a new version can no longer get the day back by re-reading `land
 | A new version re-reading old files would look like hours of delay | latency measured on files new to the database only | `jobs/common/pg_sink.py` |
 | After a cutover, a plain `ops start` would start the old version | `active_version` table + guard in the job; `ops` and `reconcile` follow the active version by default | `sql/004_scoreboard_v2.sql`, `jobs/stream_events.py`, `jobs/ops.sh`, `jobs/reconcile.py` |
 | A view can't lose columns, so re-running `003_views.sql` couldn't roll back | drop-and-create in one transaction | `sql/003_views.sql` |
-| Runbook said start-up takes ~30 s; it takes ~90 s | runbook §2, §5, §6 rewritten from the drills | `docs/operations/runbook.md` |
+| Runbook said start-up takes ~30 s; it took ~90 s (~25 s since archiving, 18 Dec) | runbook §2, §5, §6 rewritten from the drills | `docs/operations/runbook.md` |
 
 **Later (2026-12-18):** archiving was switched on for the live job; start-up fell to ~25 s, and a kill mid-batch with archiving on reconciled exactly, including the new check C8 (`archive_switch_2026-12-18/README.md`).
