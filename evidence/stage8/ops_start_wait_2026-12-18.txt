@@ -1,0 +1,27 @@
+# ops.sh start with the 300 s wait, tested live on 2026-12-18 (UTC ~16:00)
+# Spark container 2 CPU / 4 GiB, PostgreSQL 16.16, host i7-10510U (4C/8T, 31 GB).
+# No feed running; landing/ held 744 files. Alert containers left off (no emails).
+
+$ docker compose up -d db spark
+Error response from daemon: ... Bind for 127.0.0.1:4040 failed: port is already allocated
+# cause: the batch lab's (5A) Spark container was running and holds 4040 too
+
+# 5A container stopped, then:
+$ docker compose up -d db spark                       -> Started
+$ docker compose exec -T spark bash /opt/kloudkart/jobs/ops.sh start
+# returned after 9 s, the job having exited during start-up; the log said:
+Caused by: java.net.UnknownHostException: c64c229998b5: Temporary failure in name resolution
+# cause: the container was left half-configured by the failed first `up`
+
+$ docker compose up -d --force-recreate spark         -> Started
+$ docker compose exec -T spark bash /opt/kloudkart/jobs/ops.sh start
+started: shopper_events_v2 (pid 23); log: logs/shopper_events_v2.log
+# returned after 91 s (wait limit 300 s; the old limit was 120 s)
+
+$ docker compose exec -T spark bash /opt/kloudkart/jobs/ops.sh status
+status  : { "query_name": "shopper_events_v2", "state": "running", "restarts": 0, ... }
+database: last batch 14 committed 2026-12-17 15:46:32 (no new files since); its worst file latency 28.26 s
+
+$ docker compose exec -T spark bash /opt/kloudkart/jobs/ops.sh stop
+stopped cleanly
+$ docker compose stop                                 # left as found: everything stopped

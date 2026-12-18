@@ -31,7 +31,9 @@ docker compose up -d db spark
 docker compose --profile alerts up -d mailpit freshness-monitor
 docker compose exec -T spark bash /opt/kloudkart/jobs/ops.sh start
 ```
-`start` returns after **about 90 s** with `started: <version> (pid N)` (measured 86 s on 2026-12-17: Java start, a ~30 s warm-up that makes the first batch fast, then a first listing of the folder). It waits until the job is really listening. It **refuses** if a copy is already running (two copies would fight over one checkpoint) and refuses if the checkpoint and database disagree (section 7).
+`start` returns after **about 90 s** with `started: <version> (pid N)` (measured 86 s on 2026-12-17, and 91 s on 2026-12-18 with 744 files in `landing/`: Java start, a ~30 s warm-up that makes the first batch fast, then a first listing of the folder). `start` waits up to 300 s (`START_WAIT_S` changes it). It waits until the job is really listening. It **refuses** if a copy is already running (two copies would fight over one checkpoint) and refuses if the checkpoint and database disagree (section 7).
+
+**If `up` fails with `Bind for 127.0.0.1:4040 failed: port is already allocated`:** another Spark container holds the Spark UI port, usually the batch lab's (Lab 5A uses 4040 too). Stop that one (`docker compose stop` in its folder), or set `SPARK_UI_PORT=4042` in this `.env`. Then recreate the container, because a half-started one cannot resolve its own name (`UnknownHostException` in `logs\<query name>.stdout`): `docker compose up -d --force-recreate spark`. State lives in the project folder (checkpoints, landing, logs), so recreating loses nothing. Seen on 2026-12-18; `evidence/stage8/ops_start_wait_2026-12-18.txt`.
 
 **Stop the job gracefully** (finishes the batch in flight, < 10 s):
 ```powershell
