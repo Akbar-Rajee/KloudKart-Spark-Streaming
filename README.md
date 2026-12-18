@@ -133,6 +133,7 @@ Not in Git, created at run time: `.env`, `landing/` (the feed), `checkpoints/` (
 - **Restart costs ~90 s of freshness** (Java start, warm-up, first listing). The alert fires during every restart.
 - One machine, one run per load step: no repeated runs, so no error bars (`docs/reports/load_test_report.md`, caveats).
 - The alerts reach a mailbox, not a phone (postmortem action 5).
+- The freshness monitor runs on the same laptop: if the laptop or Docker Desktop is off, nothing alerts (ADR-004, limits; seen on 2026-12-17, about 21 hours down).
 - The checkout-drop warning has fired only on a recreated sale: the simulator's shoppers never change how often they buy. It flags falls of 40% or more, 9–13 min after they start (by calculation); milder falls are not flagged (`docs/reports/improvement_checkout_watch.md`).
 - Re-running the simulator under the same cohort re-sends the same events (same IDs), so it adds no new data: all 3,008 were rejected as duplicates (`evidence/stage9/same_cohort_rerun.txt`).
 - The database runs as a single application user (`kloudkart`), not split into reader and writer roles.

@@ -25,7 +25,7 @@ You need no password: the database password lives only in `.env` (never in Git, 
 - Git Bash users: put `MSYS_NO_PATHCONV=1 ` in front of any `docker compose exec` that contains a `/opt/...` path, or Git Bash rewrites it into `C:/Program Files/Git/opt/...` and the command fails. To feed a `.sql` file, Git Bash uses `< file.sql`; PowerShell uses `Get-Content file.sql | ...`.
 
 ## 2. Start and stop
-**Start everything** (after a reboot):
+**Start everything** (after a reboot, or after Docker Desktop was closed or restarted: nothing comes back on its own, and the freshness alert is down too, so check `docker compose ps` whenever you sit down at the machine):
 ```powershell
 docker compose up -d db spark
 docker compose --profile alerts up -d mailpit freshness-monitor

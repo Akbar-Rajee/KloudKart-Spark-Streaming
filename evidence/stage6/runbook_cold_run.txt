@@ -1,10 +1,10 @@
 ﻿**********************
 Windows PowerShell transcript start
 Start time: 20261217130916
-Username: AzureAD\AkbarRajee
-RunAs User: AzureAD\AkbarRajee
+Username: <redacted>
+RunAs User: <redacted>
 Configuration Name: 
-Machine: AMALITECH-PC-GH (Microsoft Windows NT 10.0.26300.0)
+Machine: <redacted> (Microsoft Windows NT 10.0.26300.0)
 Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command $__claudeCodeScript = $env:CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT; $env:CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT = $null; try { if ($PSVersionTable.PSVersion.Major -ge 7) { $ErrorView = 0 } } catch {}; Invoke-Expression -Command $__claudeCodeScript
 Process ID: 18588
 PSVersion: 5.1.26100.10248

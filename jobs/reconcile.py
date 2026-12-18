@@ -10,7 +10,7 @@ Run (inside the Spark container, which has python3 + psycopg; no Spark used):
     python3 /opt/kloudkart/jobs/reconcile.py [--query shopper_events_v1] [--out FILE]
 
 Queue source (ADR-006): dump the topic on the host first (tools/dump_topic.py),
-then add --topic-dump /opt/kloudkart/logs/topic_dump.jsonl. Each producer batch
+and pass --topic-dump /opt/kloudkart/logs/topic_dump.jsonl. Each producer batch
 (message header batch_file) is then a "file", the message offset its line number
 and the message timestamp its landing time; the width floor is the 12 published
 columns, as in the job. C6 then also checks every message was read exactly once.

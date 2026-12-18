@@ -1,5 +1,5 @@
 cohort   : Cohort_1
-landing  : C:\Users\AkbarRajee\Desktop\KloudKart-Spark-Streaming\landing\_diag\normal
+landing  : C:\Users\<user>\Desktop\KloudKart-Spark-Streaming\landing\_diag\normal
 duration : 20 min, a batch every 3s
 Ctrl-C to stop.
 

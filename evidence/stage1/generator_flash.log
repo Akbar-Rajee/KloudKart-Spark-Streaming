@@ -1,5 +1,5 @@
 cohort   : Cohort_1
-landing  : C:\Users\AkbarRajee\Desktop\KloudKart-Spark-Streaming\landing\_diag\flash
+landing  : C:\Users\<user>\Desktop\KloudKart-Spark-Streaming\landing\_diag\flash
 duration : 20 min, a batch every 3s  [FLASH SALE]
 Ctrl-C to stop.
 

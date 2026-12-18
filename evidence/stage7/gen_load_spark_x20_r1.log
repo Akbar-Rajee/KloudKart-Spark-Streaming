@@ -1,5 +1,5 @@
 cohort   : Load_x20
-landing  : C:\Users\AkbarRajee\Desktop\KloudKart-Spark-Streaming\landing\load\r1\spark_x20
+landing  : C:\Users\<user>\Desktop\KloudKart-Spark-Streaming\landing\load\r1\spark_x20
 duration : 15 min, paced to ~540 events/s
 Ctrl-C to stop.
 
