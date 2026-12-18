@@ -52,7 +52,10 @@ case "${1:-status}" in
     # only look at log lines written AFTER this start, never an older run's
     BEFORE=$(wc -l < "$OUT")
     nohup spark-submit "$JOB" >> "$OUT" 2>&1 &
-    for i in $(seq 1 60); do
+    # Start-up includes a first listing of landing/, which grows through the
+    # day (86 s at ~620 files), so allow 300 s by default; START_WAIT_S overrides.
+    WAIT_S="${START_WAIT_S:-300}"
+    for _ in $(seq 1 $((WAIT_S / 2))); do
       sleep 2
       if grep -q '"event": "query_started"' <(tail -n +"$((BEFORE + 1))" "$OUT"); then
         echo "started: $QUERY_NAME (pid $(pids | head -1)); log: logs/${QUERY_NAME}.log"
@@ -74,7 +77,7 @@ case "${1:-status}" in
         echo "FAILED: the job exited during start-up. Last lines:"; tail -n 5 "$OUT"; exit 1
       fi
     done
-    echo "WARNING: no query_started line after 120 s; check: ops.sh logs"; exit 1 ;;
+    echo "WARNING: no query_started line after ${WAIT_S} s; check: ops.sh logs"; exit 1 ;;
 
   stop)
     if [ -z "$(pids)" ]; then echo "not running"; exit 0; fi

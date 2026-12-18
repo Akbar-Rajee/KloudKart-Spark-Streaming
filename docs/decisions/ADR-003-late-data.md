@@ -46,4 +46,4 @@ The threshold is a configuration value (`SETTLE_MINUTES`), applied in SQL, not i
 - Nothing Finance has is ever missing from the raw table; the scoreboard always equals the raw table (`v_scoreboard_mismatch` = 0 rows).
 - **Cost:** a "settled" minute can still change, by 0.4% of events in this feed. It is never silent: every change is in `scoreboard_late_arrivals`.
 - **If the threshold is wrong:** if real-world lateness grows into the 30 min – 2 h band, settled minutes restate more often. Monitoring: the restatement count per day; the fix is a configuration change.
-- Yesterday's figures can change after midnight (very-late events). The memo tells Nana to treat a day as closed for Finance only after 30 hours, or to reconcile with the late-arrival log.
+- Yesterday's figures can change after midnight (very-late events). The rule for Finance: treat a day as closed only after 30 hours, or reconcile with the late-arrival log (`docs/reports/data_findings.md`, F7).

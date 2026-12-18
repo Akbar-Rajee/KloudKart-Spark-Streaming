@@ -15,6 +15,8 @@ Run 2026-12-17 on the live pipeline with a live feed. Machine: streaming contain
 | Root of the slowness | listing 624 files: 10–28 s per trigger; 3.6 ms per file just to read file details over the mounted folder | `drill1_08_listing_probe.txt` |
 
 ## Drill 2: a change the checkpoint can't absorb
+
+**What this rehearsal can and cannot show.** This job keeps no aggregation state inside Spark: the counts live in PostgreSQL (ADR-002), so Spark's own checkpoint would not have broken on this change. It was shipped exactly as a state-breaking change must be (new version, new checkpoint, history rebuilt from the raw events, switch-over proved), because the instructor's change on the day will need that procedure, and the active-version guard makes it the only way to change the scoreboard. A change that breaks Spark state has not been seen yet.
 **The change:** unique shoppers and unique buyers per category per minute. Distinct counts can't be added batch by batch, so the job needs new state (shoppers already counted per minute) and the history must be rebuilt from the raw events. **Shipped as a new version** `shopper_events_v2` (new checkpoint) with scoreboard v2 (`sql/004_scoreboard_v2.sql`, `jobs/common/pg_sink.py` `_SCOREBOARD_V2`).
 
 | Step | Result | File |

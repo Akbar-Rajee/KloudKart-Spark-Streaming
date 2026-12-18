@@ -12,7 +12,7 @@ You need no password: the database password lives only in `.env` (never in Git, 
 | Freshness monitor | container `freshness-monitor` | emails `data-oncall@` when data is > 30 s behind |
 | Mailpit | container `mailpit`, http://localhost:8025 | the inbox the alerts arrive in (lab stand-in for company mail) |
 
-**The promise:** an event is queryable within **30 s** of its file landing (healthy p95 7.5 s; `docs/reports/latency_report.md`).
+**The promise:** an event is queryable within **30 s** of its file landing (healthy p95 7.5 s; `docs/reports/latency_report.md`). Every timing in this runbook was measured with the Spark container at 2 CPU / 4 GiB, PostgreSQL 16.16, on an i7-10510U (4C/8T, 31 GB) host; it slows as the day's folder grows (README, known limitations).
 **The safety net:** every write is duplicate-proof. Re-reading a file, replaying a batch or restarting at any moment cannot double-count (proven: `evidence/stage4/SUMMARY.md`). **So when in doubt, restarting the job is safe.**
 
 ## 1. How to type the commands
@@ -66,7 +66,7 @@ docker compose exec -T db psql -U kloudkart -d kloudkart -c "select batch_id, co
 ## 4. Alert: `[FIRING] Kloud Kart live numbers are N s behind`
 Who: data on-call. Target: act within 15 minutes (a `[STILL FIRING]` reminder comes every 15 minutes).
 1. `ops status`.
-2. **`NOT RUNNING`** → `ops start`. Wait for `RESOLVED` (normally 1–2 minutes: start-up ~30 s, then the backlog drains). If `start` prints `REFUSED by the checkpoint guard` → section 7. If it prints `FAILED` → read the lines it shows, then section 9 (database) or escalate.
+2. **`NOT RUNNING`** → `ops start`. Wait for `RESOLVED` (normally 1–2 minutes: start-up ~90 s, then the backlog drains). If `start` prints `REFUSED by the checkpoint guard` → section 7. If it prints `FAILED` → read the lines it shows, then section 9 (database) or escalate.
 3. **Running but no new batch, heartbeat old** → the job hangs: `ops stop`; if that does not finish in 120 s, `ops kill`; then `ops start`.
 4. **Running, committing, latency high** → a backlog is draining (after an outage or a big re-upload). Watch `lag_s` fall in the monitor log. If it is not falling after 10 minutes, volume may be above tested capacity: escalate.
 5. **`last_commit_utc: database unreachable`** in the email → section 9.

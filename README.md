@@ -137,3 +137,5 @@ Not in Git, created at run time: `.env`, `landing/` (the feed), `checkpoints/` (
 - The checkout-drop warning has fired only on a recreated sale: the simulator's shoppers never change how often they buy. It flags falls of 40% or more, 9–13 min after they start (by calculation); milder falls are not flagged (`docs/reports/improvement_checkout_watch.md`).
 - Re-running the simulator under the same cohort re-sends the same events (same IDs), so it adds no new data: all 3,008 were rejected as duplicates (`evidence/stage9/same_cohort_rerun.txt`).
 - The database runs as a single application user (`kloudkart`), not split into reader and writer roles.
+- No database backup is taken. Once processed files are archived or deleted, PostgreSQL holds the only copy of the events; a nightly `pg_dump` to other storage is needed before go-live.
+- Log files (`logs/`) are appended to and never rotated; the freshness monitor adds a line every 10 s.
