@@ -79,7 +79,7 @@ The six major decisions, one line each: `docs/decisions/README.md`.
 |---|---|
 | Data diagnosis | `docs/reports/data_findings.md` |
 | Streaming ingestion, freshness measured | `jobs/stream_events.py`, `docs/reports/latency_report.md` |
-| Duplicate safety, late data, quarantine | `docs/decisions/ADR-002`, `ADR-003`, `docs/reports/data_findings.md` §3, `evidence/stage4/SUMMARY.md` |
+| Duplicate safety, late data, quarantine | `docs/decisions/ADR-002-duplicate-safety.md`, `ADR-003-late-data.md`, `docs/reports/data_findings.md` §3, `evidence/stage4/SUMMARY.md` |
 | Freshness alert, fired and cleared | `jobs/freshness_monitor.py`, `docs/decisions/ADR-004-freshness-alert.md`, `evidence/stage5/` |
 | Load test + "Is Spark justified at this volume?" | `docs/reports/load_test_report.md`, `docs/decisions/ADR-005-is-spark-justified.md` |
 | Runbook, both drills, postmortem | `docs/operations/runbook.md`, `evidence/stage8/SUMMARY.md`, `docs/operations/postmortem.md` |
