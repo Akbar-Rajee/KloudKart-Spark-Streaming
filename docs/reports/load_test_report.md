@@ -44,18 +44,35 @@ Run 2026-12-17, 13:24–14:16 UTC. Raw results: `evidence/stage7/load_results.js
 Database container, both designs: average 2–17% CPU, peaks of 60–143% during the largest batches. **The database was never the bottleneck.**
 
 ## What the numbers say
-1. **Today and ×3: both designs keep the 30-second promise.** Spark p95 8.1 → 15.3 s; poller 5.9 → 6.1 s.
-2. **"Survives tripling"**: Spark survives plain ×3, but **not ×3 during a flash sale** (p95 29.7 s on the line, 9 files late, 35 s to catch up). The poller does it at p95 6.1 s.
+1. **Today and ×3, on a quiet machine: both designs keep the 30-second promise.** Spark p95 8.1 → 15.3 s; poller 5.9 → 6.1 s. On a busy machine Spark does not hold ×3 (repeat run below).
+2. **"Survives tripling"**: Spark survives plain ×3 only on a quiet machine, and **not ×3 during a flash sale** in either run (p95 29.7 s and 42.9 s). The poller does both at p95 6.1-6.4 s in both runs.
 3. **Beyond**: Spark falls behind from ×10 and never catches up while the feed runs (p95 108 → 300 s). The poller stays under 11 s up to **×40 (1,081 events/s)** using about a tenth of one CPU.
 4. **Why Spark falls behind: listing, not computing.** Each trigger, Spark's file source re-lists the whole folder and checks every file it has ever seen. That step (`latestOffset`) grew from 1 s to **112 s** as the folder grew to 1,200 files, while CPU stayed at about half of what the container has. The disk is not the cause: plain Python lists *and* stats a 540-file folder in **0.6 s**; Spark took **~10 s** for the same folder (`evidence/stage7`, Stage 6 measurement). Big triggers also make huge batches (×40: 4 batches for 1,200 files), so a file can wait for a whole slow cycle.
 5. **Why the poller does not**: it lists names only (milliseconds), reads details only for files it has not seen, and its "checkpoint" is the database's file manifest, so there is nothing else to scan.
 6. **Footprint**: Spark holds ~1.3–1.4 GiB and a busy CPU even at today's volume; the poller uses ~30 MiB and ~1% CPU.
 
 ## Caveats (what this does not show)
-- One machine, one run per step (no repetitions, so no error bars). Differences are large (×10 to ×30) compared with any plausible run-to-run noise, but small differences (e.g. 5.9 vs 6.1 s) are not meaningful.
+- One machine. Today, ×3 and ×3 flash were run twice (repeat below); ×10 to ×40 once. The repeat showed Spark's run-to-run spread is large when the laptop is busy, so single Spark figures are best-case figures from a quiet machine. Small differences (e.g. 5.9 vs 6.1 s) are not meaningful.
 - Steps last 2–3 minutes; a full day (~28,800 files at today's rate) was not run. Spark's listing grows with the folder, so a long day is worse than these steps, unless processed files are moved out (tested below).
 - The folder is a Windows bind mount, slower per file than a Linux disk. Both designs used the same folder.
 - The poller ran inside the Spark container (same 2 CPU / 4 GiB limit), so it had no advantage in hardware.
+
+## Repeat run (18 December): how steady are these numbers?
+The first run had one run per step. The three steps that decide "survives tripling" were repeated for both designs on 18 December 2026 (16:25-16:48 UTC), same script, same machine and limits, new events of the same shape (cohort `Load_<step>_r2`, so the database did not reject them as already seen; `COHORT_SUFFIX=_r2 RUN=r2 bash tools/load_test.sh spark x1 x3 x3f`). The laptop was **not quiet**: chat and video apps were open, and the host processor showed **77 % load** just after the run with none of our containers busy. On 17 December the machine was idle.
+
+| Step | Spark p95 run 1 → run 2 | Spark files > 30 s | Spark listing p50 | Spark CPU avg | Poller p95 run 1 → run 2 | Poller files > 30 s |
+|---|---:|---:|---:|---:|---:|---:|
+| ×1 today | 8.1 → **20.2 s** | 0 → 0 / 60 | 1.0 → 3.7 s | 71 → 109% | 5.9 → 5.9 s | 0 → 0 |
+| ×3 | 15.3 → **34.6 s** | 0 → **21** / 180 | 3.0 → 6.7 s | 103 → 100% | 6.1 → 6.1 s | 0 → 0 |
+| ×3 + flash | 29.7 → **42.9 s** | 9 → **37** / 180 | 2.7 → 7.0 s | 101 → 106% | 6.1 → 6.4 s | 0 → 0 |
+
+Raw results: the `_r2` lines of `evidence/stage7/load_results.jsonl`, `stats_load_*_r2.csv`, `gen_load_*_r2.log`. Both designs again loaded the same events (identical `data_lines` per step).
+
+**Reading it:**
+- **Spark's latency depends on what else the machine is doing; the poller's does not.** With the same files, Spark's listing step took 3-4 times longer on the busy laptop, and its p95 more than doubled at today's rate. The poller, using about 1 % of a core, did not move.
+- **"Survives plain ×3" needs a quiet machine.** On the busy laptop Spark missed 30 s for 12 % of files at plain ×3.
+- **Nothing in the decision changes; it gets stronger.** ADR-005 already recommends the poller. The repeat adds that Spark is also the less predictable design.
+- The container's memory reading in the poller steps was 157 MiB against 27 MiB in run 1. Docker's figure includes file cache, and in run 2 the Spark steps had just run in the same container. Use run 1's ~30 MiB for the poller itself.
 
 ## Spark's own remedy: `cleanSource=archive`
 To be fair to Spark, its built-in fix for a growing folder was tested too: `CLEAN_SOURCE=archive` makes the file source move each processed file into `landing/_archive/` so the next listing is smaller. Same steps, same machine, same events (`compare` not needed: same code path as Spark).
@@ -72,4 +89,4 @@ To be fair to Spark, its built-in fix for a growing folder was tested too: `CLEA
 **Reading it:** archiving halves Spark's latency at ×10 but still misses 30 s for 76% of files; at ×40 it changes almost nothing. Spark archives a file only after its batch commits, and when each cycle takes a minute the folder refills faster than it is cleaned. Archiving also moves every file a second time over the same slow mount. It is worth having for a long, quiet day (it stops the folder growing for ever), but it does not buy the headroom the poller has.
 
 ## Conclusion
-On this machine and this feed, **the plain-Python poller meets the 30-second promise up to ×40 today's volume (p95 10.4 s) with ~1/10 of one CPU and ~30 MiB**, loading exactly the same data. **Spark meets it up to ×3, misses it in a ×3 flash sale, and fails beyond**, held back by its file-source listing, not by computing power, and archiving does not change that under load. The decision this feeds is `docs/decisions/ADR-005-is-spark-justified.md`.
+On this machine and this feed, **the plain-Python poller meets the 30-second promise up to ×40 today's volume (p95 10.4 s) with ~1/10 of one CPU and ~30 MiB**, loading exactly the same data. **Spark meets it up to ×3 on a quiet machine (not on a busy one), misses it in a ×3 flash sale, and fails beyond**, held back by its file-source listing, not by computing power, and archiving does not change that under load. The decision this feeds is `docs/decisions/ADR-005-is-spark-justified.md`.

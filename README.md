@@ -12,7 +12,7 @@ All measured on: streaming container **2 CPU / 4 GiB**; PostgreSQL 16 (unpinned)
 | Is data queryable within 30 s? | Yes in steady operation: p95 7.5 s, worst 14.8 s, 0 of 100 files over 30 s. Not during a restart (start-up ~90 s) | `docs/reports/latency_report.md` |
 | Can a re-upload or restart double-count? | No. A re-uploaded afternoon (3,843 rows) left raw events, purchases and the scoreboard unchanged; three kill tests and two drills reconciled exactly | `evidence/stage4/SUMMARY.md`, `evidence/stage8/SUMMARY.md` |
 | Does a stale scoreboard reach a person? | Yes: email alert fires after 2 checks over 30 s, reminds every 15 min, clears after 3 good checks; it stays silent through a normal flash sale | `docs/decisions/ADR-004-freshness-alert.md`, `evidence/stage5/` |
-| Does it survive traffic tripling? | Plain ×3: yes (p95 15.3 s). ×3 during a flash sale: no (p95 29.7 s, 9 of 180 files late) | `docs/reports/load_test_report.md` |
+| Does it survive traffic tripling? | Plain ×3: only on a quiet machine (p95 15.3 s; 34.6 s and 21 of 180 files late when the laptop was busy). ×3 during a flash sale: no (p95 29.7 s, and 42.9 s in the repeat) | `docs/reports/load_test_report.md` |
 | Is Spark justified at this volume? | **No.** A plain Python poller with the same rules and writer held p95 ≤ 10.4 s up to ×40 today's volume, using ~11% of one CPU and 32 MiB; Spark's folder listing is its bottleneck | `docs/decisions/ADR-005-is-spark-justified.md` |
 | Would a queue instead of the folder survive growth? | Yes: same job, `SOURCE=kafka`, ~60 changed lines; same rows as the folder; replay-safe; p95 7.6 s at ×40 (folder + Spark 300 s). Not adopted before the fashion sale; re-decide 2027-03-01 | `docs/decisions/ADR-006-queue-swap.md`, `evidence/stage10/SUMMARY.md` |
 | Incident drills | Drill 1 (killed mid-batch) and Drill 2 (checkpoint-breaking change shipped as a new version) both recovered with reconciliation `PASS` | `docs/operations/postmortem.md`, `evidence/stage8/SUMMARY.md` |
@@ -131,7 +131,7 @@ Not in Git, created at run time: `.env`, `landing/` (the feed), `checkpoints/` (
 ## Known limitations
 - **Folder listing grows with the day.** Spark re-lists `landing/` every trigger: 10–28 s at ~650 files. A full trading day (~28,800 files) would break the 30 s promise. Fix before go-live: ADR-005 (move to the lightweight design, or archive processed files). Postmortem action 4.
 - **Restart costs ~90 s of freshness** (Java start, warm-up, first listing). The alert fires during every restart.
-- One machine, one run per load step: no repeated runs, so no error bars (`docs/reports/load_test_report.md`, caveats).
+- One machine. The deciding load steps were run twice; ×10-×40 once. Spark's results varied a lot between a quiet and a busy laptop (`docs/reports/load_test_report.md`, repeat run).
 - The alerts reach a mailbox, not a phone (postmortem action 5).
 - The freshness monitor runs on the same laptop: if the laptop or Docker Desktop is off, nothing alerts (ADR-004, limits; seen on 2026-12-17, about 21 hours down).
 - The checkout-drop warning has fired only on a recreated sale: the simulator's shoppers never change how often they buy. It flags falls of 40% or more, 9–13 min after they start (by calculation); milder falls are not flagged (`docs/reports/improvement_checkout_watch.md`).

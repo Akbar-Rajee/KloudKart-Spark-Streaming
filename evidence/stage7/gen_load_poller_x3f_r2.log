@@ -1,0 +1,13 @@
+cohort   : Load_x3f_r2
+landing  : C:\Users\<user>\Desktop\KloudKart-Spark-Streaming\landing\load\r2\poller_x3f
+duration : 15 min, paced to ~175 events/s  [FLASH SALE]
+Ctrl-C to stop.
+
+  50 batches, 8429 rows, 175 events/s so far
+  100 batches, 16312 rows, 175 events/s so far
+  150 batches, 24771 rows, 175 events/s so far
+
+achieved 176 events/s against a target of 175, over 167.5s. Well short of the target means the generator itself is the bottleneck.
+
+180 file(s), 29405 row(s) written.
+Row counts are per file as written. What reaches your tables is your problem to account for.

@@ -17,6 +17,9 @@ STEPS="${*:-x1 x3 x3f x10 x20 x40}"
 OUT=evidence/stage7; mkdir -p "$OUT" logs
 DB="kloudkart_load_${DESIGN}"
 RUN="${RUN:-$(date +%m%d%H%M)}"          # fresh folder + query names per run
+# A repeat must use new events: the same cohort re-sends the same event ids, which the
+# database rejects as duplicates. COHORT_SUFFIX=_r2 gives both designs new, identical events.
+SUFFIX="${COHORT_SUFFIX:-}"
 SPARK_C=$(docker compose ps --format "{{.Name}}" spark)
 DB_C=$(docker compose ps --format "{{.Name}}" db)
 PY=python
@@ -63,7 +66,7 @@ for STEP in $STEPS; do
   # 3. the feed, as shipped
   GEN="$OUT/gen_${Q}.log"
   T_GEN0=$(date +%s)
-  $PY event_generator.py --cohort "Load_${STEP}" --out "$DIR" --rate "$RATE" --max-batches "$FILES" \
+  $PY event_generator.py --cohort "Load_${STEP}${SUFFIX}" --out "$DIR" --rate "$RATE" --max-batches "$FILES" \
       --minutes 15 $([ "$FLASH" = 1 ] && echo --flash-sale) > "$GEN" 2>&1
   T_GEN1=$(date +%s)
 

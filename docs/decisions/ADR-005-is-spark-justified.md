@@ -18,11 +18,13 @@ Kloud Kart's feed today is **~27 events/s in ~80-row CSV files, one every ~3 s**
 3. **Until then**, if a flash sale is planned at ≥ ×3 traffic, treat it as a known risk: the freshness alert will fire, and data will catch up within ~35 s after the peak (measured).
 
 ## Evidence (same events, same writer, same database, same 5 s trigger)
+Figures in brackets: the repeat on 18 December with other apps busy on the laptop (`docs/reports/load_test_report.md`, "Repeat run"). Spark's figures moved a lot; the poller's did not.
+
 | Traffic | Spark p95 | Spark files > 30 s | Poller p95 | Poller files > 30 s |
 |---|---:|---:|---:|---:|
 | ×1 today (27/s) | 8.1 s | 0% | 5.9 s | 0% |
-| ×3 (81/s) | 15.3 s | 0% | 6.1 s | 0% |
-| **×3 + flash sale (176/s)** | **29.7 s** | **5%** | **6.1 s** | **0%** |
+| ×3 (81/s) | 15.3 s (34.6 s on a busy laptop) | 0% (12%) | 6.1 s (6.1 s) | 0% |
+| **×3 + flash sale (176/s)** | **29.7 s (42.9 s)** | **5% (21%)** | **6.1 s (6.4 s)** | **0%** |
 | ×10 (270/s) | 108 s (55.7 s with archive) | 93% (76%) | 6.7 s | 0% |
 | ×40 (1,081/s) | 300 s (296.5 s with archive) | 99% (97%) | 10.4 s | 0% |
 
