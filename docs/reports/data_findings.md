@@ -180,4 +180,10 @@ Planning numbers for the load test: today **≈27 ev/s**, tripled **≈80 ev/s**
 Reproducible, from the commands below.
 
 | Step | Command | Output |
-|
+|---|---|---|
+| Spark profile (same parser the pipeline uses) | `docker compose exec spark spark-submit /opt/kloudkart/jobs/profile_feed.py /opt/kloudkart/landing/_diag/normal normal` | [profile_normal.json](../../evidence/stage1/profile_normal.json), `profile_flash.json` |
+| Independent row count (generator log vs Python `csv` vs Spark) | `python tools/check_generator_log.py evidence/stage1/generator_normal.log landing/_diag/normal evidence/stage1/profile_normal.json` | [crosscheck_normal.json](../../evidence/stage1/crosscheck_normal.json), `crosscheck_flash.json` |
+| Independent revenue impact of each defect (plain Python, no Spark) | `python tools/impact_estimate.py landing/_diag/normal evidence/stage1/profile_normal.json` | [impact_normal.json](../../evidence/stage1/impact_normal.json), `impact_flash.json` |
+| Supporting checks (quantity by type, city suffix, date ambiguity) | inline script, output kept | [extra_checks.txt](../../evidence/stage1/extra_checks.txt) |
+
+The flash files are checked the same way with `flash` in place of `normal`. Machine: [evidence/environment.md](../../evidence/environment.md); profiling ran in the Spark container (2 CPUs, 4 GiB).
