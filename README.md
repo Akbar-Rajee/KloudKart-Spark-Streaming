@@ -9,7 +9,7 @@ All measured on: streaming container **2 CPU / 4 GiB**; PostgreSQL 16 (unpinned)
 
 | Question | Answer | Evidence |
 |---|---|---|
-| Is data queryable within 30 s? | Yes in steady operation: p95 7.5 s, worst 14.8 s, 0 of 100 files over 30 s. Not during a restart (start-up ~90 s) | `docs/reports/latency_report.md` |
+| Is data queryable within 30 s? | Yes in steady operation: p95 7.5 s, worst 14.8 s, 0 of 100 files over 30 s. Not during a restart (start-up ~25 s) | `docs/reports/latency_report.md` |
 | Can a re-upload or restart double-count? | No. A re-uploaded afternoon (3,843 rows) left raw events, purchases and the scoreboard unchanged; three kill tests and two drills reconciled exactly | `evidence/stage4/SUMMARY.md`, `evidence/stage8/SUMMARY.md` |
 | Does a stale scoreboard reach a person? | Yes: email alert fires after 2 checks over 30 s, reminds every 15 min, clears after 3 good checks; it stays silent through a normal flash sale | `docs/decisions/ADR-004-freshness-alert.md`, `evidence/stage5/` |
 | Does it survive traffic tripling? | Plain ×3: only on a quiet machine (p95 15.3 s; 34.6 s and 21 of 180 files late when the laptop was busy). ×3 during a flash sale: no (p95 29.7 s, and 42.9 s in the repeat) | `docs/reports/load_test_report.md` |
@@ -96,6 +96,7 @@ The six major decisions, one line each: `docs/decisions/README.md`.
 ├── .env.example                  settings template (copy to .env; never commit .env)
 ├── .gitattributes                LF line endings for everything the containers run
 ├── .gitignore
+├── ruff.toml                     lint settings (`python -m ruff check .`; the supplied simulator is excluded)
 ├── docs/
 │   ├── ARCHITECTURE.md           components, data flow, guarantees, diagram
 │   ├── LAB_PLAN.md               stage-by-stage plan and results
@@ -108,7 +109,7 @@ The six major decisions, one line each: `docs/decisions/README.md`.
 ├── jobs/                         runs inside the containers
 │   ├── stream_events.py          the streaming job (folder or queue source)
 │   ├── poller.py                 the simpler design (plain Python), for ADR-005
-│   ├── reconcile.py              independent re-read of every file (or the topic) vs the database
+│   ├── reconcile.py              independent re-read of every file (landing/ and its archive, or the topic) vs the database
 │   ├── freshness_monitor.py      the freshness alert (data on-call)
 │   ├── checkout_watch.py         the checkout-drop alert (promotion owner)
 │   ├── compare_designs.py        proves two runs loaded identical data
@@ -120,7 +121,7 @@ The six major decisions, one line each: `docs/decisions/README.md`.
 ├── sql/                          001–006 schema, views and the checkout watch; rebuild, snapshot and switch scripts
 └── tools/                        host-side helpers: feed replay, load test, topic dump, generator-log check, impact estimate
 ```
-Not in Git, created at run time: `.env`, `landing/` (the feed), `checkpoints/` (Spark's progress), `logs/`.
+Not in Git, created at run time: `.env`, `landing/` (the feed; loaded files move to `landing/_archive/`), `checkpoints/` (Spark's progress), `logs/`.
 
 ## Assumptions
 - Ghana time is UTC (no daylight saving), so "today" on the scoreboard is a UTC day.
@@ -129,8 +130,8 @@ Not in Git, created at run time: `.env`, `landing/` (the feed), `checkpoints/` (
 - Mailpit stands in for company email; in production the same SMTP settings point at the real server.
 
 ## Known limitations
-- **Folder listing grows with the day.** Spark re-lists `landing/` every trigger: 10–28 s at ~650 files. A full trading day (~28,800 files) would break the 30 s promise. Tested fix: with processed files archived, Spark held 30 s at today's rate for 91 minutes and 1,800 files (0 late, p95 12.4 s; `docs/reports/load_test_report.md`, long run). It is not switched on in the live job, and a full day is untested. Postmortem action 4.
-- **Restart costs ~90 s of freshness** (Java start, warm-up, first listing). The alert fires during every restart.
+- **Folder listing grows with the day.** Spark re-lists `landing/` every trigger: 10–28 s at ~650 files. A full trading day (~28,800 files) would break the 30 s promise. **Fixed 2026-12-18:** the live job now archives each loaded file (`CLEAN_SOURCE=archive`), so the folder stays small. Tested: 91 minutes and 1,800 files at today's rate, 0 late, p95 12.4 s (`docs/reports/load_test_report.md`, long run); a kill mid-batch with archiving on reconciled exactly (`evidence/stage8/archive_switch_2026-12-18/`). A full day (~28,800 files) is still untested. Postmortem action 4.
+- **Restart costs ~25 s of freshness** (Java start and warm-up; 86-91 s before archiving, when the first listing covered the whole day's folder). The alert can fire during a restart.
 - One machine. The deciding load steps were run twice; ×10-×40 once. Spark's results varied a lot between a quiet and a busy laptop (`docs/reports/load_test_report.md`, repeat run).
 - The alerts reach a mailbox, not a phone (postmortem action 5).
 - The freshness monitor runs on the same laptop: if the laptop or Docker Desktop is off, nothing alerts (ADR-004, limits; seen on 2026-12-17, about 21 hours down).

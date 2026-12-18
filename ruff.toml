@@ -1,0 +1,12 @@
+# Lint settings: `python -m ruff check .`
+line-length = 120
+target-version = "py310"
+# event_generator.py is the course's simulator and must run as shipped, so it is
+# not linted; `ruff check .` then checks only our own code.
+extend-exclude = ["event_generator.py"]
+
+[lint]
+select = ["E", "F", "W", "B", "UP", "SIM", "PL", "C4", "PIE", "RET"]
+# Long lines are PySpark chains, SQL inside strings and the alert e-mail text;
+# wrapping them would split SQL and e-mail lines. The hygiene sweep ignores E501 too.
+ignore = ["E501"]

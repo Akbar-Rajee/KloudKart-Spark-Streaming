@@ -7,12 +7,14 @@ You need no password: the database password lives only in `.env` (never in Git, 
 | Piece | Where | What it does |
 |---|---|---|
 | Shop export | writes `landing/events_*.csv` (one file every ~3 s) | the input; outside our control |
-| **Streaming job** | inside container `spark`, started by `ops.sh` | reads new files every 5 s, writes PostgreSQL in one transaction per batch |
+| **Streaming job** | inside container `spark`, started by `ops.sh` | reads new files every 5 s, writes PostgreSQL in one transaction per batch, then moves each loaded file to `landing\_archive\` (`CLEAN_SOURCE=archive`, on since 2026-12-18) |
 | PostgreSQL | container `db` | raw events `kloudkart.shopper_events`, scoreboard `kloudkart.scoreboard_minute`, analyst views `v_scoreboard_minute`, `v_scoreboard_today` |
 | Freshness monitor | container `freshness-monitor` | emails `data-oncall@` when data is > 30 s behind |
 | Mailpit | container `mailpit`, http://localhost:8025 | the inbox the alerts arrive in (lab stand-in for company mail) |
 
 **The promise:** an event is queryable within **30 s** of its file landing (healthy p95 7.5 s; `docs/reports/latency_report.md`). Every timing in this runbook was measured with the Spark container at 2 CPU / 4 GiB, PostgreSQL 16.16, on an i7-10510U (4C/8T, 31 GB) host; it slows as the day's folder grows (README, known limitations).
+**Archiving:** once a batch has committed, the job moves its files from `landing\` to `landing\_archive\opt\kloudkart\landing\`, so the folder it lists every 5 s stays small all day. `landing\` normally holds only the newest file or two. The archive is the record of every delivery: never delete from it while it is needed for reconciliation. Tested: 91 min at today's rate, 1,800 files, none over 30 s; a kill mid-batch with archiving on reconciled exactly (`evidence/stage8/archive_switch_2026-12-18/`). To turn it off: `CLEAN_SOURCE=off` in `.env`, then `docker compose up -d spark`.
+
 **The safety net:** every write is duplicate-proof. Re-reading a file, replaying a batch or restarting at any moment cannot double-count (proven: `evidence/stage4/SUMMARY.md`). **So when in doubt, restarting the job is safe.**
 
 ## 1. How to type the commands
@@ -31,7 +33,7 @@ docker compose up -d db spark
 docker compose --profile alerts up -d mailpit freshness-monitor
 docker compose exec -T spark bash /opt/kloudkart/jobs/ops.sh start
 ```
-`start` returns after **about 90 s** with `started: <version> (pid N)` (measured 86 s on 2026-12-17, and 91 s on 2026-12-18 with 744 files in `landing/`: Java start, a ~30 s warm-up that makes the first batch fast, then a first listing of the folder). `start` waits up to 300 s (`START_WAIT_S` changes it). It waits until the job is really listening. It **refuses** if a copy is already running (two copies would fight over one checkpoint) and refuses if the checkpoint and database disagree (section 7).
+`start` returns after **about 25 s** with `started: <version> (pid N)` (22-24 s on 2026-12-18 with archiving on, so `landing/` held only a few files). Without archiving it took 86-91 s, most of it a first listing of a full folder (744 files on 2026-12-18). `start` waits up to 300 s (`START_WAIT_S` changes it). It waits until the job is really listening. It **refuses** if a copy is already running (two copies would fight over one checkpoint) and refuses if the checkpoint and database disagree (section 7).
 
 **If `up` fails with `Bind for 127.0.0.1:4040 failed: port is already allocated`:** another Spark container holds the Spark UI port, usually the batch lab's (Lab 5A uses 4040 too). Stop that one (`docker compose stop` in its folder), or set `SPARK_UI_PORT=4042` in this `.env`. Then recreate the container, because a half-started one cannot resolve its own name (`UnknownHostException` in `logs\<query name>.stdout`): `docker compose up -d --force-recreate spark`. State lives in the project folder (checkpoints, landing, logs), so recreating loses nothing. Seen on 2026-12-18; `evidence/stage8/ops_start_wait_2026-12-18.txt`.
 
@@ -68,7 +70,7 @@ docker compose exec -T db psql -U kloudkart -d kloudkart -c "select batch_id, co
 ## 4. Alert: `[FIRING] Kloud Kart live numbers are N s behind`
 Who: data on-call. Target: act within 15 minutes (a `[STILL FIRING]` reminder comes every 15 minutes).
 1. `ops status`.
-2. **`NOT RUNNING`** → `ops start`. Wait for `RESOLVED` (normally 1–2 minutes: start-up ~90 s, then the backlog drains). If `start` prints `REFUSED by the checkpoint guard` → section 7. If it prints `FAILED` → read the lines it shows, then section 9 (database) or escalate.
+2. **`NOT RUNNING`** → `ops start`. Wait for `RESOLVED` (normally about 1 minute: start-up ~25 s, then the backlog drains). If `start` prints `REFUSED by the checkpoint guard` → section 7. If it prints `FAILED` → read the lines it shows, then section 9 (database) or escalate.
 3. **Running but no new batch, heartbeat old** → the job hangs: `ops stop`; if that does not finish in 120 s, `ops kill`; then `ops start`.
 4. **Running, committing, latency high** → a backlog is draining (after an outage or a big re-upload). Watch `lag_s` fall in the monitor log. If it is not falling after 10 minutes, volume may be above tested capacity: escalate.
 5. **`last_commit_utc: database unreachable`** in the email → section 9.
@@ -122,14 +124,14 @@ Rehearsed in Drill 2 (2026-12-17) with the change "unique shoppers and buyers pe
    ```powershell
    Get-Content sql\set_active_version.sql | docker compose exec -T db psql -U kloudkart -d kloudkart -v ON_ERROR_STOP=1 -v q=shopper_events_v2 -v sb=v2 -v note="'why'"
    ```
-5. **Start v2**: `ops start`. Success: `started: shopper_events_v2`. A new name means a new, empty checkpoint: v2 re-reads every file still in `landing/`. Events already loaded are rejected as duplicates, so they cannot be counted again. Re-reads do not count as delay for the freshness alert.
+5. **Start v2**: `ops start`. Success: `started: shopper_events_v2`. A new name means a new, empty checkpoint: v2 re-reads every file still in `landing/`. With archiving on (the default since 2026-12-18), that is only the newest file or two, because loaded files are in the archive; the day's history comes from step 6, not from re-reading files. Events already loaded are rejected as duplicates, so they cannot be counted again. Re-reads do not count as delay for the freshness alert.
 6. **Give v2 the day's history**: rebuild its board from the raw events. This is safe while v2 runs:
    ```powershell
    Get-Content sql\rebuild_scoreboard_v2.sql | docker compose exec -T db psql -U kloudkart -d kloudkart -v ON_ERROR_STOP=1
    ```
    Success: `mismatched_cells_must_be_0 = 0`.
 7. **Switch the analyst's views to v2** (one transaction; saved queries keep working, new columns are added at the end): `Get-Content sql\005_cutover_to_v2.sql | docker compose exec -T db psql -U kloudkart -d kloudkart -v ON_ERROR_STOP=1`.
-8. **Prove the switch-over**, once v2 has re-read every file (`ops logs 5`: batches with `inserted: 0` and many duplicates, then normal batches):
+8. **Prove the switch-over**, once v2 is processing new files normally (`ops logs 5`):
    ```powershell
    docker compose exec -T spark python3 /opt/kloudkart/jobs/reconcile.py --all --query shopper_events_v2 --scoreboard v2
    ```
@@ -157,7 +159,7 @@ A new version can only re-read files that are still in `landing/`. Do not clean 
 `CHECKPOINT_GUARD=off` exists to override the guard. Do not use it unless the data owner has agreed to the data loss it can cause; starting a new version is always the better fix.
 
 ## 8. Are the numbers right? Reconcile; rebuild the scoreboard
-**Reconcile.** An independent program re-reads every file in `landing/` and compares it with the database (7 checks). Takes ~30 s.
+**Reconcile.** An independent program re-reads every delivered file (in `landing/` **and** the archive) and compares it with the database (8 checks; C8 proves no file was archived before its batch committed). Took 8.6 s for 800 files.
 ```powershell
 docker compose exec -T spark python3 /opt/kloudkart/jobs/reconcile.py --all
 ```
@@ -185,6 +187,7 @@ It prints before/after totals and `mismatched_cells_must_be_0 = 0`. Tested on a 
 | `quarantined` > 0 | Fine. Broken rows (cut-off lines, impossible dates, bad quantities) are kept in `kloudkart.quarantine_events` with a reason, not loaded |
 | `WARN FileStreamSink: Assume no metadata directory` in the stdout log | Harmless Spark notice about the glob path |
 | `batch_skipped_already_committed` | The duplicate guard working after a crash |
+| `landing\` is almost empty | Fine with archiving on: loaded files are in `landing\_archive\opt\kloudkart\landing\`. The newest file stays in `landing\` until a later batch moves it |
 
 ## 11. Where things are
 | What | Where |
@@ -193,6 +196,7 @@ It prints before/after totals and `mismatched_cells_must_be_0 = 0`. Tested on a 
 | Job heartbeat | `logs\status_<query name>.json` |
 | Alert log / alert state | `logs\freshness_monitor.log`, `logs\alert_state.json` |
 | Checkout-drop watch log / state | `logs\checkout_watch.log`, `logs\checkout_watch_state.json` |
+| Delivered files | waiting: `landing\`; loaded: `landing\_archive\opt\kloudkart\landing\` |
 | Alerts inbox | http://localhost:8025 |
 | Why things are built this way | `docs/decisions/ADR-*.md` |
 | Escalate to | data engineering lead (owner of this pipeline); for the shop export, the e-commerce platform owner |

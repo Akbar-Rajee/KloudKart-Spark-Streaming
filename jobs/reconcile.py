@@ -2,7 +2,7 @@
 reconcile.py - proves the database holds exactly what the feed says it should.
 
 INDEPENDENT of the Spark pipeline on purpose: plain Python re-reads every file in
-the landing folder, applies the documented rules (docs/reports/data_findings.md section 3)
+the landing folder and its archive, applies the documented rules (docs/reports/data_findings.md section 3)
 with its own code, and compares the expected result with PostgreSQL. If the
 pipeline lost, double-counted, or mis-filed anything, a check fails.
 
@@ -23,6 +23,9 @@ Checks
   C5  scoreboard equals a GROUP BY over shopper_events (no double counting)
   C6  every file was read whole (manifest line count = lines on disk)
   C7  batch_log adds up: sum(inserted) = rows in shopper_events for the query
+  C8  archive is safe (CLEAN_SOURCE=archive): every archived file is in the manifest
+      (a file moved before its batch committed would never be counted), and no file
+      sits in both landing/ and the archive
 Exit code 0 = all checks pass.
 """
 import argparse
@@ -40,8 +43,26 @@ from pathlib import Path
 
 import psycopg
 
+
+def event_files(args):
+    """Every delivered file: those still in landing/ plus those the job archived.
+    With CLEAN_SOURCE=archive, Spark moves a file to <archive>/<full landing path>/
+    once its batch has committed, and the newest file stays in landing/ until a
+    later batch. A name in both places (a crash between copy and delete) counts once."""
+    archived = {f.name: f for f in Path(args.archive, args.landing.lstrip("/")).glob("events_*.csv")}
+    landing = {f.name: f for f in Path(args.landing).glob("events_*.csv")}
+    ARCHIVE_STATE.update(archived=set(archived), in_both=sorted(set(archived) & set(landing)))
+    found = {**archived, **landing}
+    return [found[n] for n in sorted(found)]
+
+
+ARCHIVE_STATE = {"archived": set(), "in_both": []}   # filled by event_files, judged by C8
+
 ap = argparse.ArgumentParser()
 ap.add_argument("--landing", default=os.environ.get("LANDING_DIR", "/opt/kloudkart/landing"))
+ap.add_argument("--archive", default=os.environ.get("ARCHIVE_DIR", "/opt/kloudkart/landing/_archive"),
+                help="where the job moves loaded files (CLEAN_SOURCE=archive); they keep their full "
+                     "path under it. Files are looked for in --landing AND here")
 ap.add_argument("--query", default=None, help="limit C7 to one query name")
 ap.add_argument("--wait", type=int, default=90,
                 help="with --all: seconds to wait for the job to load every file on disk "
@@ -57,6 +78,7 @@ ap.add_argument("--all", action="store_true",
                      "and report unread files separately, so a job that is merely behind "
                      "does not fail the check.")
 args = ap.parse_args()
+T0 = time.time()
 
 TYPES = {"view": "view", "page_view": "view", "product_view": "view",
          "add_to_cart": "add_to_cart", "cart_add": "add_to_cart", "addtocart": "add_to_cart",
@@ -77,7 +99,7 @@ if args.all:
     # file that is on disk now is in the manifest, THEN take the snapshot.
     conn.autocommit = True
     wanted = ({json.loads(x)["batch_file"] for x in Path(args.topic_dump).read_text(encoding="utf-8").splitlines()}
-              if args.topic_dump else {f.name for f in Path(args.landing).glob("events_*.csv")})
+              if args.topic_dump else {f.name for f in event_files(args)})
     deadline = time.time() + args.wait
     while True:
         loaded = {r[0] for r in conn.execute(
@@ -151,7 +173,7 @@ def sources():
                 continue
             yield name, sorted(groups[name], key=lambda t: (t[2], t[0])), TOPIC_WIDTH_FLOOR
         return
-    for f in sorted(Path(args.landing).glob("events_*.csv")):
+    for f in event_files(args):
         if not args.all and f.name not in MANIFEST:
             skipped_unread.append(f.name)
             continue
@@ -212,7 +234,7 @@ for name, numbered, width_floor in sources():
             expected[eid] = (key, rec)
 
 result = {"checked_at": datetime.now(timezone.utc).isoformat(),
-          "source": f"topic dump {args.topic_dump}" if args.topic_dump else f"folder {args.landing}",
+          "source": f"topic dump {args.topic_dump}" if args.topic_dump else f"folder {args.landing} and its archive",
           "mode": "all files on disk" if args.all else "files the job has read",
           "unread_files_excluded": len(skipped_unread),
           "files_on_disk": len(files_on_disk), "data_lines_on_disk": sum(files_on_disk.values()),
@@ -311,6 +333,15 @@ n_q = cur.fetchone()[0]
 check("C7_batch_log_adds_up", ins == n_q and valid == ins + dups, batches=batches,
       sum_inserted=int(ins), rows_in_table=n_q, sum_valid=int(valid), sum_duplicates=int(dups))
 
+# C8 archive safety: Spark archives a file only after its batch has committed, so an
+# archived file missing from the manifest would be data lost without any error
+if not args.topic_dump:
+    archived_unloaded = sorted(ARCHIVE_STATE["archived"] - set(MANIFEST))
+    check("C8_archive_safe", not archived_unloaded and not ARCHIVE_STATE["in_both"],
+          archive=str(Path(args.archive, args.landing.lstrip("/"))), files_archived=len(ARCHIVE_STATE["archived"]),
+          archived_but_not_loaded=len(archived_unloaded), archived_but_not_loaded_sample=archived_unloaded[:5],
+          in_landing_and_archive=ARCHIVE_STATE["in_both"][:5])
+result["seconds"] = round(time.time() - T0, 1)
 result["all_pass"] = all(c["pass"] for c in result["checks"].values())
 text = json.dumps(result, indent=2, default=str)
 print(text)

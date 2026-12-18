@@ -40,3 +40,5 @@ Run 2026-12-17 on the live pipeline with a live feed. Machine: streaming contain
 | After a cutover, a plain `ops start` would start the old version | `active_version` table + guard in the job; `ops` and `reconcile` follow the active version by default | `sql/004_scoreboard_v2.sql`, `jobs/stream_events.py`, `jobs/ops.sh`, `jobs/reconcile.py` |
 | A view can't lose columns, so re-running `003_views.sql` couldn't roll back | drop-and-create in one transaction | `sql/003_views.sql` |
 | Runbook said start-up takes ~30 s; it takes ~90 s | runbook §2, §5, §6 rewritten from the drills | `docs/operations/runbook.md` |
+
+**Later (2026-12-18):** archiving was switched on for the live job; start-up fell to ~25 s, and a kill mid-batch with archiving on reconciled exactly, including the new check C8 (`archive_switch_2026-12-18/README.md`).

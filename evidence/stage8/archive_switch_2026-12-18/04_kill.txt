@@ -1,0 +1,4 @@
+2026-12-18T18:43:16Z ops.sh kill -9 pid 28
+killed
+18:43:17
+offsets: 29 30 commits: 28 29 

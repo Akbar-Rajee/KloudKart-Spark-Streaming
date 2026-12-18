@@ -66,6 +66,11 @@ services:
       # container-side paths of the two bind mounts below
       LANDING_DIR: /opt/kloudkart/landing
       CHECKPOINT_DIR: /opt/kloudkart/checkpoints
+      # archive: move each file out of landing/ once its batch has committed, so
+      # the folder Spark re-lists every trigger stays small (ADR-005, long run).
+      # Files keep their full path under ARCHIVE_DIR. off: leave them in place.
+      CLEAN_SOURCE: ${CLEAN_SOURCE:-archive}
+      ARCHIVE_DIR: /opt/kloudkart/landing/_archive
       KAFKA_BOOTSTRAP: redpanda:9092
       SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-2g}
       PYSPARK_PYTHON: python3

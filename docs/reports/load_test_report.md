@@ -108,7 +108,7 @@ The question left open above: Spark without archiving slows as the day's folder 
 **What this shows, and what it does not:**
 - At today's rate, with one setting on, Spark held the 30 s promise for 91 minutes and 1,800 files, more than twice the point where it failed without archiving, on a busy laptop.
 - A full trading day (~28,800 files) was **not** run. Spark also keeps a log of every file it has read; it did not slow the job here, but over a full day it is untested.
-- Archiving changes two procedures: the reconciler must read the archive folder plus the last file (Spark archives a file only after a later batch), and a new query version can no longer re-read the day's files from `landing/` (the board is rebuilt from the database instead, which the runbook already does in §6 step 6). The live job does **not** have archiving on; turning it on means updating `docker-compose.yml`, the runbook and the drills.
+- Archiving changes two procedures: the reconciler must read the archive folder plus the last file (Spark archives a file only after a later batch), and a new query version can no longer re-read the day's files from `landing/` (the board is rebuilt from the database instead, which the runbook already does in §6 step 6). After this run archiving was **switched on in the live job** (`docker-compose.yml`, `CLEAN_SOURCE=archive`), the reconciler taught to read the archive (and a new check, C8, that no file is archived before its batch commits), and a kill mid-batch with it on reconciled exactly (`evidence/stage8/archive_switch_2026-12-18/`).
 - It does not change the load results: at ×3 flash and above, archiving does not save Spark (table above).
 
 ## Conclusion

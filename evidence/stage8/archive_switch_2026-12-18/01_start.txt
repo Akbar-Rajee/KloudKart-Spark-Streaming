@@ -1,0 +1,2 @@
+started: shopper_events_v2 (pid 28); log: logs/shopper_events_v2.log
+start took 24 s

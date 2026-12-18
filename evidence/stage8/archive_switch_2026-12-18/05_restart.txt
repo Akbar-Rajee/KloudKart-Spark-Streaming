@@ -1,0 +1,2 @@
+started: shopper_events_v2 (pid 1639); log: logs/shopper_events_v2.log
+restart took 22 s

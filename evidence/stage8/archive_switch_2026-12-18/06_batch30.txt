@@ -1,0 +1,2 @@
+2026-12-18T18:44:06 INFO kloudkart {"files": 1, "files_new": 1, "data_lines": 161, "header_lines": 1, "valid_rows": 157, "inserted": 155, "duplicates": 2, "quarantined": 4, "quarantined_new": 4, "scoreboard_rows": 7, "late_beyond_threshold": 155, "committed_at
+2026-12-18T18:44:08 INFO kloudkart {"event": "progress", "batch_id": 30, "input_rows": 1, "duration_ms": {"addBatch": 2983, "commitOffsets": 149, "getBatch": 63, "queryPlanning": 129, "triggerExecution": 3341}}
