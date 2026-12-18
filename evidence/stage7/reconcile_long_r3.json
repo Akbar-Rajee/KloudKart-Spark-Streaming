@@ -1,0 +1,195 @@
+{
+ "checked_at": "2026-12-18T18:35:41.003506+00:00",
+ "source": "folder /opt/kloudkart/landing/_reconcile_long_r3",
+ "mode": "all files on disk",
+ "unread_files_excluded": 0,
+ "files_on_disk": 1800,
+ "data_lines_on_disk": 147412,
+ "expected_events": 144278,
+ "expected_quarantine": 1591,
+ "checks": {
+  "C1_events_exact": {
+   "pass": false,
+   "expected": 144278,
+   "in_db": 271208,
+   "missing": 0,
+   "unexpected": 126930,
+   "missing_sample": [],
+   "wrong_source_line": 0,
+   "wrong_source_line_sample": []
+  },
+  "C2_quarantine_exact": {
+   "pass": false,
+   "expected": 1591,
+   "in_db": 2932,
+   "by_reason": {
+    "truncated_row": 405,
+    "invalid_quantity": 722,
+    "invalid_event_time": 464
+   }
+  },
+  "C3_counts_by_day_category_type": {
+   "pass": false,
+   "cells": 24,
+   "differences": {
+    "('2026-12-16', 'Phones and Accessories', 'view')": [
+     0,
+     71
+    ],
+    "('2026-12-16', 'Phones and Accessories', 'purchase')": [
+     0,
+     2
+    ],
+    "('2026-12-17', 'Groceries', 'add_to_cart')": [
+     4,
+     3845
+    ],
+    "('2026-12-17', 'Appliances', 'purchase')": [
+     1,
+     881
+    ],
+    "('2026-12-16', 'Fashion', 'view')": [
+     0,
+     55
+    ],
+    "('2026-12-16', 'Fashion', 'purchase')": [
+     0,
+     1
+    ],
+    "('2026-12-17', 'Appliances', 'view')": [
+     41,
+     24810
+    ],
+    "('2026-12-17', 'Phones and Accessories', 'add_to_cart')": [
+     7,
+     5150
+    ],
+    "('2026-12-16', 'Appliances', 'add_to_cart')": [
+     0,
+     7
+    ],
+    "('2026-12-17', 'Groceries', 'purchase')": [
+     5,
+     858
+    ],
+    "('2026-12-17', 'Fashion', 'add_to_cart')": [
+     6,
+     3793
+    ],
+    "('2026-12-17', 'Appliances', 'add_to_cart')": [
+     9,
+     3791
+    ],
+    "('2026-12-17', 'Groceries', 'view')": [
+     36,
+     24523
+    ],
+    "('2026-12-16', 'Groceries', 'add_to_cart')": [
+     0,
+     10
+    ],
+    "('2026-12-17', 'Phones and Accessories', 'purchase')": [
+     3,
+     1188
+    ],
+    "('2026-12-17', 'Phones and Accessories', 'view')": [
+     71,
+     32538
+    ],
+    "('2026-12-16', 'Appliances', 'view')": [
+     0,
+     45
+    ],
+    "('2026-12-16', 'Appliances', 'purchase')": [
+     0,
+     7
+    ],
+    "('2026-12-17', 'Fashion', 'purchase')": [
+     2,
+     887
+    ],
+    "('2026-12-16', 'Phones and Accessories', 'add_to_cart')": [
+     0,
+     11
+    ],
+    "('2026-12-16', 'Groceries', 'view')": [
+     0,
+     51
+    ],
+    "('2026-12-17', 'Fashion', 'view')": [
+     42,
+     24623
+    ],
+    "('2026-12-16', 'Fashion', 'add_to_cart')": [
+     0,
+     9
+    ],
+    "('2026-12-16', 'Groceries', 'purchase')": [
+     0,
+     1
+    ]
+   }
+  },
+  "C4_purchases_per_day": {
+   "pass": false,
+   "per_day": {
+    "2026-12-17": {
+     "purchases": 11,
+     "value_ghs": "11671.11"
+    },
+    "2026-12-18": {
+     "purchases": 4213,
+     "value_ghs": "8159824.15"
+    }
+   },
+   "differences": {
+    "2026-12-17": {
+     "expected": [
+      11,
+      "11671.11"
+     ],
+     "db": [
+      3814,
+      "7679085.47"
+     ]
+    },
+    "2026-12-16": {
+     "expected": [
+      0,
+      "0"
+     ],
+     "db": [
+      11,
+      "45857.09"
+     ]
+    }
+   }
+  },
+  "C5_scoreboard_equals_raw": {
+   "pass": true,
+   "scoreboard": "v1",
+   "mismatched_cells": 0,
+   "scoreboard_events": 271208,
+   "raw_events": 271208,
+   "scoreboard_purchases": 8038
+  },
+  "C6_files_read_whole": {
+   "pass": true,
+   "note": null,
+   "files_in_manifest": 3400,
+   "partially_read": {},
+   "not_yet_read": 0,
+   "not_yet_read_sample": []
+  },
+  "C7_batch_log_adds_up": {
+   "pass": true,
+   "batches": 982,
+   "sum_inserted": 144278,
+   "rows_in_table": 144278,
+   "sum_valid": 145809,
+   "sum_duplicates": 1531
+  }
+ },
+ "all_pass": false,
+ "note_added_2026-12-18": "This test database also holds the events of the earlier archive load tests (x10, x40: 126,930 events, query names load_sparkarchive_*_r1). The checker compares the whole table, so it lists those as 'unexpected' and C1-C4 report false. Restricted to this run (query_name load_sparkarchive_long_r3): 144,278 events = expected, all event ids distinct, 0 missing, 0 wrong source line; 1,591 quarantined lines = expected. The 1,800 files were copied into one folder for the check, because Spark leaves the last file in place until a later batch archives it (1,799 archived + 1)."
+}

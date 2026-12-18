@@ -88,5 +88,28 @@ To be fair to Spark, its built-in fix for a growing folder was tested too: `CLEA
 
 **Reading it:** archiving halves Spark's latency at ×10 but still misses 30 s for 76% of files; at ×40 it changes almost nothing. Spark archives a file only after its batch commits, and when each cycle takes a minute the folder refills faster than it is cleaned. Archiving also moves every file a second time over the same slow mount. It is worth having for a long, quiet day (it stops the folder growing for ever), but it does not buy the headroom the poller has.
 
+## Long run at today's rate, with archiving (18 December)
+The question left open above: Spark without archiving slows as the day's folder grows (the slowest file waited 30.3-30.6 s once ~700 files had landed, Drill 2). Does archiving, which keeps the folder small, hold the promise over a long stretch at today's rate? Archiving had only been tried at ×10 and ×40, where nothing could keep up.
+
+**Run:** `RUN=r3 GEN_MINUTES=100 bash tools/load_test.sh sparkarchive long`, 18 December 2026, 17:01-18:33 UTC. 27 events/s (today's rate), **1,800 files over 91 minutes**, same machine and limits as above. The laptop was kept awake and on mains power, but was **busy**: host processor load median 66 %, range 27-100 %, sampled every 30 s (`evidence/stage7/host_cpu_long_r3.csv`). The longest gap between landed files was 4.6 s, so the machine did not sleep.
+
+| | Result |
+|---|---|
+| Files over 30 s | **0 of 1,800** |
+| p50 / p95 / worst | 7.9 s / **12.4 s** / 23.2 s |
+| Caught up after the feed stopped | 8 s |
+| Listing per trigger, p50 / max | 3.4 s / 9.9 s |
+| Spark container CPU avg / memory max | 42 % of one core / 2.0 GiB |
+
+**Over time** (p95 per 15 minutes): 18.2 s in the first 15 minutes (start-up warm-up), then 11.6, 10.8, 12.1, 12.0, 11.8 s. **No upward trend**: with archiving, the folder holds only the few files not yet loaded, so the listing does not grow.
+
+**Correctness** (`evidence/stage7/reconcile_long_r3.json`): this run's 144,278 events and 1,591 quarantined lines are exactly what the 1,800 files contain; 0 missing, 0 on the wrong source line, every file read whole, scoreboard equal to the raw events. (The test database also holds the earlier archive tests' events, which the checker lists as "unexpected"; the note in the file explains.)
+
+**What this shows, and what it does not:**
+- At today's rate, with one setting on, Spark held the 30 s promise for 91 minutes and 1,800 files, more than twice the point where it failed without archiving, on a busy laptop.
+- A full trading day (~28,800 files) was **not** run. Spark also keeps a log of every file it has read; it did not slow the job here, but over a full day it is untested.
+- Archiving changes two procedures: the reconciler must read the archive folder plus the last file (Spark archives a file only after a later batch), and a new query version can no longer re-read the day's files from `landing/` (the board is rebuilt from the database instead, which the runbook already does in §6 step 6). The live job does **not** have archiving on; turning it on means updating `docker-compose.yml`, the runbook and the drills.
+- It does not change the load results: at ×3 flash and above, archiving does not save Spark (table above).
+
 ## Conclusion
-On this machine and this feed, **the plain-Python poller meets the 30-second promise up to ×40 today's volume (p95 10.4 s) with ~1/10 of one CPU and ~30 MiB**, loading exactly the same data. **Spark meets it up to ×3 on a quiet machine (not on a busy one), misses it in a ×3 flash sale, and fails beyond**, held back by its file-source listing, not by computing power, and archiving does not change that under load. The decision this feeds is `docs/decisions/ADR-005-is-spark-justified.md`.
+On this machine and this feed, **the plain-Python poller meets the 30-second promise up to ×40 today's volume (p95 10.4 s) with ~1/10 of one CPU and ~30 MiB**, loading exactly the same data. **Spark meets it up to ×3 on a quiet machine (not on a busy one), misses it in a ×3 flash sale, and fails beyond**, held back by its file-source listing, not by computing power, and archiving does not change that under load. At today's rate, archiving does keep Spark under 30 s over a long stretch (91 minutes, 1,800 files, 0 late; section above). The decision this feeds is `docs/decisions/ADR-005-is-spark-justified.md`.

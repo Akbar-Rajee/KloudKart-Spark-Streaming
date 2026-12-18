@@ -1,0 +1,45 @@
+cohort   : Load_long
+landing  : C:\Users\<user>\Desktop\KloudKart-Spark-Streaming\landing\load\r3\sparkarchive_long
+duration : 100 min, paced to ~27 events/s
+Ctrl-C to stop.
+
+  50 batches, 3933 rows, 27 events/s so far
+  100 batches, 8071 rows, 27 events/s so far
+  150 batches, 12148 rows, 27 events/s so far
+  200 batches, 16218 rows, 27 events/s so far
+  250 batches, 20620 rows, 27 events/s so far
+  300 batches, 24206 rows, 27 events/s so far
+  350 batches, 28481 rows, 27 events/s so far
+  400 batches, 32409 rows, 27 events/s so far
+  450 batches, 36626 rows, 27 events/s so far
+  500 batches, 40811 rows, 27 events/s so far
+  550 batches, 44816 rows, 27 events/s so far
+  600 batches, 48677 rows, 27 events/s so far
+  650 batches, 52749 rows, 27 events/s so far
+  700 batches, 56716 rows, 27 events/s so far
+  750 batches, 60533 rows, 27 events/s so far
+  800 batches, 64672 rows, 27 events/s so far
+  850 batches, 68535 rows, 27 events/s so far
+  900 batches, 72556 rows, 27 events/s so far
+  950 batches, 76369 rows, 27 events/s so far
+  1000 batches, 80549 rows, 27 events/s so far
+  1050 batches, 84537 rows, 27 events/s so far
+  1100 batches, 88513 rows, 27 events/s so far
+  1150 batches, 92963 rows, 27 events/s so far
+  1200 batches, 96837 rows, 27 events/s so far
+  1250 batches, 100992 rows, 27 events/s so far
+  1300 batches, 105180 rows, 27 events/s so far
+  1350 batches, 109463 rows, 27 events/s so far
+  1400 batches, 113731 rows, 27 events/s so far
+  1450 batches, 117962 rows, 27 events/s so far
+  1500 batches, 122207 rows, 27 events/s so far
+  1550 batches, 126291 rows, 27 events/s so far
+  1600 batches, 130546 rows, 27 events/s so far
+  1650 batches, 135040 rows, 27 events/s so far
+  1700 batches, 139479 rows, 27 events/s so far
+  1750 batches, 143447 rows, 27 events/s so far
+
+achieved 27 events/s against a target of 27, over 5,458.0s. Well short of the target means the generator itself is the bottleneck.
+
+1800 file(s), 147412 row(s) written.
+Row counts are per file as written. What reaches your tables is your problem to account for.

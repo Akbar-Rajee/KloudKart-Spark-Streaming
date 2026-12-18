@@ -129,7 +129,7 @@ Not in Git, created at run time: `.env`, `landing/` (the feed), `checkpoints/` (
 - Mailpit stands in for company email; in production the same SMTP settings point at the real server.
 
 ## Known limitations
-- **Folder listing grows with the day.** Spark re-lists `landing/` every trigger: 10–28 s at ~650 files. A full trading day (~28,800 files) would break the 30 s promise. Fix before go-live: ADR-005 (move to the lightweight design, or archive processed files). Postmortem action 4.
+- **Folder listing grows with the day.** Spark re-lists `landing/` every trigger: 10–28 s at ~650 files. A full trading day (~28,800 files) would break the 30 s promise. Tested fix: with processed files archived, Spark held 30 s at today's rate for 91 minutes and 1,800 files (0 late, p95 12.4 s; `docs/reports/load_test_report.md`, long run). It is not switched on in the live job, and a full day is untested. Postmortem action 4.
 - **Restart costs ~90 s of freshness** (Java start, warm-up, first listing). The alert fires during every restart.
 - One machine. The deciding load steps were run twice; ×10-×40 once. Spark's results varied a lot between a quiet and a busy laptop (`docs/reports/load_test_report.md`, repeat run).
 - The alerts reach a mailbox, not a phone (postmortem action 5).

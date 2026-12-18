@@ -3,6 +3,7 @@
 # Run from the repo root in Git Bash, with the live job STOPPED (they share 2 CPUs):
 #   bash tools/load_test.sh spark          # all steps
 #   bash tools/load_test.sh poller x1 x3   # chosen steps
+#   GEN_MINUTES=100 bash tools/load_test.sh sparkarchive long   # ~90 min at today's rate
 #
 # Each step: a fresh landing subfolder, a fresh query name, its own cohort
 # (Load_<step>, the SAME for both designs, so both get identical events), into a
@@ -32,6 +33,7 @@ spec() { case "$1" in
   x10) echo "270 400 0" ;;    # beyond: ~10x today
   x20) echo "540 600 0" ;;    # ~20x
   x40) echo "1080 1200 0" ;;  # ~40x
+  long) echo "27 1800 0" ;;    # today's rate for ~90 min: does the day's folder slow it?
   *) echo "unknown step $1" >&2; exit 2 ;; esac; }
 
 psql_load() { docker compose exec -T db psql -U kloudkart -d "$DB" -Atc "$1"; }
@@ -67,7 +69,7 @@ for STEP in $STEPS; do
   GEN="$OUT/gen_${Q}.log"
   T_GEN0=$(date +%s)
   $PY event_generator.py --cohort "Load_${STEP}${SUFFIX}" --out "$DIR" --rate "$RATE" --max-batches "$FILES" \
-      --minutes 15 $([ "$FLASH" = 1 ] && echo --flash-sale) > "$GEN" 2>&1
+      --minutes "${GEN_MINUTES:-15}" $([ "$FLASH" = 1 ] && echo --flash-sale) > "$GEN" 2>&1
   T_GEN1=$(date +%s)
 
   # 4. wait for the consumer to load every file (max 10 min)

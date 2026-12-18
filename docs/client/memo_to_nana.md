@@ -1,6 +1,6 @@
 # Memo: live shopper numbers, where the trial stands
 
-**To:** Nana Adjei, Head of Operations  **From:** Data Engineering  **Date:** 17 December 2026
+**To:** Nana Adjei, Head of Operations  **From:** Data Engineering  **Date:** 18 December 2026
 
 **In short:** the live scoreboard works, and a re-upload cannot double-count. But the system on trial is bigger than you need: a smaller design does the job faster on less. Three things should be done before the fashion sale.
 
@@ -9,7 +9,7 @@
 ## What you asked for
 | You wanted | Where it stands |
 |---|---|
-| Activity queryable within 30 seconds | **Not yet for a whole day.** Early on, 95 in 100 files within 8 seconds; it then slows (see "Right size"). During a restart: about 1½ minutes |
+| Activity queryable within 30 seconds | **Not yet for a whole day as it runs now.** Early on, 95 in 100 files within 8 seconds; it then slows (see "Right size"). With one setting changed it held for a 1½-hour test at today's traffic, every file within 24 seconds; a full day is not yet tested. During a restart: about 1½ minutes |
 | A per-category scoreboard, minute by minute | **Yes**: views, carts, purchases and sales value, refreshed every few seconds; now also distinct shoppers and buyers |
 | Copes with a messy feed, no phone calls | **Yes**: late, out-of-order, re-sent and broken rows are handled; bad rows are set aside with a reason, never silently dropped |
 | To hear from the system when numbers go stale | **Yes**: a warning once numbers are ~45 seconds behind, reminders every 15 minutes, an all-clear after. Quiet through a normal flash sale |
