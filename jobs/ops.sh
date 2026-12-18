@@ -53,7 +53,7 @@ case "${1:-status}" in
     BEFORE=$(wc -l < "$OUT")
     nohup spark-submit "$JOB" >> "$OUT" 2>&1 &
     # Start-up includes a first listing of landing/, which grows through the
-    # day (86 s at ~620 files), so allow 300 s by default; START_WAIT_S overrides.
+    # day (86 s in Drill 1, 2026-12-17), so allow 300 s by default; START_WAIT_S overrides.
     WAIT_S="${START_WAIT_S:-300}"
     for _ in $(seq 1 $((WAIT_S / 2))); do
       sleep 2
