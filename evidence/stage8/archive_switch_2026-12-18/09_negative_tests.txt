@@ -1,0 +1,6 @@
+Negative tests of reconcile.py, 2026-12-18 (no job running; test files removed afterwards)
+A) unloaded file in the archive, full    exit 1 failed: ['C1_events_exact', 'C3_counts_by_day_category_type', 'C4_purchases_per_day', 'C6_files_read_whole', 'C8_archive_safe'] C8 sample: ['events_999001_20261218T190000.csv'] C1 missing: 188
+A) unloaded file in the archive, one day exit 1 failed: ['C8_archive_safe'] C8 sample: ['events_999001_20261218T190000.csv'] C1 missing: 0
+B) unloaded file in landing/, full       exit 1 failed: ['C1_events_exact', 'C2_quarantine_exact', 'C3_counts_by_day_category_type', 'C4_purchases_per_day', 'C6_files_read_whole'] C8 sample: [] C1 missing: 211
+B) unloaded file in landing/, one day    exit 1 failed: ['C1_events_exact', 'C2_quarantine_exact', 'C3_counts_by_day_category_type', 'C4_purchases_per_day', 'C6_files_read_whole'] C8 sample: [] C1 missing: 211
+after removing both test files           exit 0 failed: [] C8 sample: [] C1 missing: 0

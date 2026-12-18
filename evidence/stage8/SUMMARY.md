@@ -31,6 +31,9 @@ Run 2026-12-17 on the live pipeline with a live feed. Machine: streaming contain
 | Nothing doubled, nothing skipped | raw now 67,746 = 66,282 at v1 stop + 1,464 inserted by v2 (**unexplained 0**); v2 board = v1 board at stop + v2 inserts (views 55,408 + 1,187 = 56,595; carts 8,862 + 226 = 9,088; purchases 2,012 + 51 = 2,063); all 46 files that landed during the switch loaded | `drill2_09_switchover_proof.txt` |
 | Freshness cost | no job ran from 15:02:16 to v2's first commit at 15:04:11: files landed then waited up to 159 s; normal again by 15:12 (18–31 s, listing-bound) | `drill2_09_switchover_proof.txt` |
 
+## Drill 2 again, with archiving on (2026-12-18)
+Archiving means a new version can no longer get the day back by re-reading `landing/`, so the runbook's section 6 was followed again, on a test database with a feed running throughout (`drill2_archive_rehearsal_2026-12-18/`). Every step worked as written: starting v1 by mistake was refused, v2 started in 22 s and read only the 22 files waiting, the board rebuild gave its history (mismatch 0), and `RECONCILIATION PASS` held on all 8 checks (60 files, 58 archived, 4,714 events). The same day, `reconcile.py` gained `--day` (one day's files instead of the whole archive) and was shown to fail on a file archived or delivered but never loaded (`archive_switch_2026-12-18/09_negative_tests.txt`).
+
 ## Fixes made because of the drills
 | Gap found | Fix | Where |
 |---|---|---|

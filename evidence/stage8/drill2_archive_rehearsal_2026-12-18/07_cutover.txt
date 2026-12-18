@@ -1,0 +1,6 @@
+2026-12-18T19:15:32Z 7. switch the analyst's views to v2
+SET
+BEGIN
+CREATE VIEW
+CREATE VIEW
+COMMIT

@@ -1,0 +1,103 @@
+2026-12-18T19:16:41Z 8. prove the switch-over
+RECONCILIATION PASS
+{
+  "checked_at": "2026-12-18T19:16:43.160241+00:00",
+  "source": "folder /opt/kloudkart/landing/drill_rehearsal and its archive",
+  "mode": "all files on disk",
+  "unread_files_excluded": 0,
+  "files_on_disk": 60,
+  "data_lines_on_disk": 4819,
+  "expected_events": 4714,
+  "expected_quarantine": 53,
+  "checks": {
+    "C1_events_exact": {
+      "pass": true,
+      "expected": 4714,
+      "in_db": 4714,
+      "missing": 0,
+      "unexpected": 0,
+      "first_delivered_on_another_day": 0,
+      "missing_sample": [],
+      "wrong_source_line": 0,
+      "wrong_source_line_sample": []
+    },
+    "C2_quarantine_exact": {
+      "pass": true,
+      "expected": 53,
+      "in_db": 53,
+      "by_reason": {
+        "invalid_quantity": 22,
+        "truncated_row": 12,
+        "invalid_event_time": 19
+      }
+    },
+    "C3_counts_by_day_category_type": {
+      "pass": true,
+      "cells": 17,
+      "differences": {}
+    },
+    "C4_purchases_per_day": {
+      "pass": true,
+      "per_day": {
+        "2026-12-17": {
+          "purchases": 132,
+          "value_ghs": "259155.68"
+        }
+      },
+      "differences": {}
+    },
+    "C5_scoreboard_equals_raw": {
+      "pass": true,
+      "scoreboard": "v2",
+      "mismatched_cells": 0,
+      "scoreboard_events": 4714,
+      "raw_events": 4714,
+      "scoreboard_purchases": 132
+    },
+    "C6_files_read_whole": {
+      "pass": true,
+      "note": null,
+      "files_in_manifest": 60,
+      "partially_read": {},
+      "not_yet_read": 0,
+      "not_yet_read_sample": []
+    },
+    "C7_batch_log_adds_up": {
+      "pass": true,
+      "batches": 10,
+      "sum_inserted": 2933,
+      "rows_in_table": 2933,
+      "sum_valid": 2968,
+      "sum_duplicates": 35
+    },
+    "C8_archive_safe": {
+      "pass": true,
+      "archive": "/opt/kloudkart/landing/_archive/opt/kloudkart/landing/drill_rehearsal",
+      "files_archived": 58,
+      "archived_but_not_loaded": 0,
+      "archived_but_not_loaded_sample": [],
+      "in_landing_and_archive": []
+    }
+  },
+  "seconds": 1.4,
+  "all_pass": true
+}
+RECONCILIATION PASS
+v2 inserted=2933 v2 duplicates=35 v2 batches=10
+raw_events=4714
+SET
+-[ RECORD 1 ]---------+-----------------------
+taken_at_utc          | 2026-12-18 19:16:45+00
+raw_events            | 4714
+raw_purchases         | 132
+raw_purchase_value    | 259155.68
+sb_views              | 1511
+sb_carts              | 210
+sb_purchases          | 60
+sb_purchase_value     | 107380.16
+quarantined           | 53
+files_read            | 60
+batches               | 24
+duplicates_rejected   | 51
+scoreboard_mismatches | 76
+

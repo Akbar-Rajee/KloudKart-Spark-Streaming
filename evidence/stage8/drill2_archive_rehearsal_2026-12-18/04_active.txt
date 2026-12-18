@@ -1,0 +1,12 @@
+2026-12-18T19:14:36Z 4. declare drill_v2 the active version
+ query_name | scoreboard_version |            set_at             |           note           
+------------+--------------------+-------------------------------+--------------------------
+ drill_v2   | v2                 | 2026-12-18 19:14:37.139072+00 | rehearsal with archiving
+(1 row)
+
+UPDATE 1
+2026-12-18T19:14:37Z guard: starting drill_v1 by mistake must be refused
+REFUSED by the active version guard:
+  the database says drill_v2 (scoreboard v2) is the active version, not drill_v1 (scoreboard v1)
+  -> docs/operations/runbook.md, section 6 (Drill 2): start the active version, or switch it deliberately
+refused (as expected)

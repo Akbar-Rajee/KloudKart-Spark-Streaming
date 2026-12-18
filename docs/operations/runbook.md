@@ -13,7 +13,7 @@ You need no password: the database password lives only in `.env` (never in Git, 
 | Mailpit | container `mailpit`, http://localhost:8025 | the inbox the alerts arrive in (lab stand-in for company mail) |
 
 **The promise:** an event is queryable within **30 s** of its file landing (healthy p95 7.5 s; `docs/reports/latency_report.md`). Every timing in this runbook was measured with the Spark container at 2 CPU / 4 GiB, PostgreSQL 16.16, on an i7-10510U (4C/8T, 31 GB) host; it slows as the day's folder grows (README, known limitations).
-**Archiving:** once a batch has committed, the job moves its files from `landing\` to `landing\_archive\opt\kloudkart\landing\`, so the folder it lists every 5 s stays small all day. `landing\` normally holds only the newest file or two. The archive is the record of every delivery: never delete from it while it is needed for reconciliation. Tested: 91 min at today's rate, 1,800 files, none over 30 s; a kill mid-batch with archiving on reconciled exactly (`evidence/stage8/archive_switch_2026-12-18/`). To turn it off: `CLEAN_SOURCE=off` in `.env`, then `docker compose up -d spark`.
+**Archiving:** once a batch has committed, the job moves its files from `landing\` to `landing\_archive\opt\kloudkart\landing\`, so the folder it lists every 5 s stays small all day. `landing\` normally holds only the newest file or two. The archive is the record of every delivery. **Keeping it:** a day's archived files stay as they are until that day has passed `reconcile.py --all --day <date>` and the analyst has signed off the day's numbers (at least 7 days, the same as an old checkpoint). After that they may be zipped and moved off the machine, never deleted unread; the database keeps each event's file name and line, so any number can still be traced. Tested: 91 min at today's rate, 1,800 files, none over 30 s; a kill mid-batch with archiving on reconciled exactly (`evidence/stage8/archive_switch_2026-12-18/`). To turn it off: `CLEAN_SOURCE=off` in `.env`, then `docker compose up -d spark`.
 
 **The safety net:** every write is duplicate-proof. Re-reading a file, replaying a batch or restarting at any moment cannot double-count (proven: `evidence/stage4/SUMMARY.md`). **So when in doubt, restarting the job is safe.**
 
@@ -112,7 +112,7 @@ Measured (Drill 1, 2026-12-17, `docs/operations/postmortem.md`): killed 6 ms int
 | Adding or changing a **Spark-side** aggregation (groupBy/window, watermark, dropDuplicates; new keys, new window size) | **Yes**: Spark refuses to start with a state-schema error, or worse, silently mixes old and new state | procedure below |
 
 **Procedure: deploy as a new query version (v1 → v2). Never delete v1's checkpoint to "make it start".**
-Rehearsed in Drill 2 (2026-12-17) with the change "unique shoppers and buyers per category per minute" (`evidence/stage8/drill2_*`). **Stop at the first step that fails**: each step below says what success looks like.
+Rehearsed with archiving on (2026-12-18, a test database, a feed running throughout): every step below worked as written and reconciled (`evidence/stage8/drill2_archive_rehearsal_2026-12-18/`). First rehearsed in Drill 2 (2026-12-17) with the change "unique shoppers and buyers per category per minute" (`evidence/stage8/drill2_*`). **Stop at the first step that fails**: each step below says what success looks like.
 
 1. **Before numbers**:
    ```powershell
@@ -155,11 +155,17 @@ The checkpoint is `checkpoints/<QUERY_NAME>/`. It must stay in step with the dat
 | `checkpoint is N batches behind the database` | an old copy of the checkpoint was restored | Same: start as a new version |
 | `database is N batches behind the checkpoint` | the database was restored from a backup | Start as a new version: it re-reads `landing/` and refills the gap. Then rebuild the scoreboard (section 8) |
 
-A new version can only re-read files that are still in `landing/`. Do not clean that folder without archiving it.
+A new version can only re-read files that are still in `landing/`; with archiving on that is only the newest few, and its history comes from the scoreboard rebuild (section 8), not from re-reading. Never delete files from `landing/` or the archive by hand.
 `CHECKPOINT_GUARD=off` exists to override the guard. Do not use it unless the data owner has agreed to the data loss it can cause; starting a new version is always the better fix.
 
 ## 8. Are the numbers right? Reconcile; rebuild the scoreboard
-**Reconcile.** An independent program re-reads every delivered file (in `landing/` **and** the archive) and compares it with the database (8 checks; C8 proves no file was archived before its batch committed). Took 8.6 s for 800 files.
+**Reconcile.** An independent program re-reads every delivered file (in `landing/` **and** the archive) and compares it with the database (8 checks; C8 proves no file was archived before its batch committed). Took 7-9 s for 800 files.
+
+**One day at a time.** The full check re-reads every file ever delivered, so it grows by ~28,800 files a day at today's rate. After an incident, or for the daily sign-off, check just that day (by landing time, UTC). Took 1.1 s for 60 files and 8 s for 740 on 2026-12-18:
+```powershell
+docker compose exec -T spark python3 /opt/kloudkart/jobs/reconcile.py --all --day 2026-12-18
+```
+It judges that day's files and the rows loaded from them; an event the shop re-sent from an earlier day is judged on the day it first arrived. C5 (board = raw), C7 (batch log) and C8 (archive) still cover the whole table, because they are cheap. Tested to fail when a file is archived but not loaded, or delivered but not loaded (`evidence/stage8/archive_switch_2026-12-18/09_negative_tests.txt`).
 ```powershell
 docker compose exec -T spark python3 /opt/kloudkart/jobs/reconcile.py --all
 ```

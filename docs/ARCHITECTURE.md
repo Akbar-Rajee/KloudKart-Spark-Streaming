@@ -48,7 +48,7 @@ flowchart TB
 | **Freshness monitor** `jobs/freshness_monitor.py` | Separate container; lag = worst of (oldest unloaded file, worst recent batch) | ADR-004: 30 s threshold, 10 s checks, fire after 2, clear after 3, remind every 15 min |
 | **Checkout-drop watch** `jobs/checkout_watch.py` + `sql/006_checkout_watch.sql` | Separate container; per category, cart-to-purchase rate over the last 15 min vs the 2 h before | `docs/reports/improvement_checkout_watch.md`: alert only when the fall is large (≥ 40%) **and** not chance (z ≤ −3); same fire/clear rules as ADR-004; to the promotion owner |
 | **Versions** `active_version` table | Which query name and scoreboard version may write. v1 = counts; v2 (live since Drill 2) adds distinct shoppers and buyers | The job refuses to start as any other version; `ops` and `reconcile` follow it (runbook §6) |
-| **Ops** | `ops.sh` (start/stop/kill/status/logs), `reconcile.py` (independent re-read of every file, in `landing/` and its archive, vs the DB, 8 checks), `rebuild_scoreboard.sql` / `rebuild_scoreboard_v2.sql` | `docs/operations/runbook.md` |
+| **Ops** | `ops.sh` (start/stop/kill/status/logs), `reconcile.py` (independent re-read of every file, in `landing/` and its archive, vs the DB, 8 checks; `--day` checks one day's files only), `rebuild_scoreboard.sql` / `rebuild_scoreboard_v2.sql` | `docs/operations/runbook.md` |
 
 ## How a file flows (one micro-batch)
 1. The shop's export finishes writing `events_000123_….csv` in `landing/`.

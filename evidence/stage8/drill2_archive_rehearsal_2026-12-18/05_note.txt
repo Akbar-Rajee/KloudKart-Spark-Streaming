@@ -1,0 +1,1 @@
+(script bug fixed: ops() put the command before the service name; resumed at step 5)

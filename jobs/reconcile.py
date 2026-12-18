@@ -36,6 +36,7 @@ import os
 import re
 import sys
 import time
+from fnmatch import fnmatch
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -44,19 +45,49 @@ from pathlib import Path
 import psycopg
 
 
+def names_in(folder):
+    """events_*.csv in one folder, by name only: os.scandir needs no per-file stat,
+    which costs ~1-3 ms each over the Windows bind mount (Path.glob made one per file)."""
+    try:
+        with os.scandir(folder) as it:
+            return {e.name: Path(folder, e.name) for e in it if fnmatch(e.name, "events_*.csv")}
+    except FileNotFoundError:
+        return {}
+
+
 def event_files(args):
     """Every delivered file: those still in landing/ plus those the job archived.
     With CLEAN_SOURCE=archive, Spark moves a file to <archive>/<full landing path>/
     once its batch has committed, and the newest file stays in landing/ until a
     later batch. A name in both places (a crash between copy and delete) counts once."""
-    archived = {f.name: f for f in Path(args.archive, args.landing.lstrip("/")).glob("events_*.csv")}
-    landing = {f.name: f for f in Path(args.landing).glob("events_*.csv")}
+    archived = names_in(Path(args.archive, args.landing.lstrip("/")))
+    landing = names_in(args.landing)
     ARCHIVE_STATE.update(archived=set(archived), in_both=sorted(set(archived) & set(landing)))
     found = {**archived, **landing}
+    if args.day:
+        # only that day's archived files are touched: the job archives a file only after
+        # loading it, and file_manifest.landed_at is the same file time. An archived file
+        # missing from the manifest is caught by C8, which lists the archive by name.
+        found = {n: f for n, f in found.items() if n in landing or n in DAY_NAMES}
+    # the landing time is the file time (archiving is a rename, so it keeps it). Each
+    # stat over the Windows bind mount costs ~3 ms, so it is read once and reused
+    # (file names are no help: the shop names files by its own local clock)
+    LANDED.update({n: datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc) for n, f in found.items()})
+    if args.day:
+        found = {n: f for n, f in found.items() if LANDED[n].date().isoformat() == args.day}
     return [found[n] for n in sorted(found)]
 
 
 ARCHIVE_STATE = {"archived": set(), "in_both": []}   # filled by event_files, judged by C8
+DAY_NAMES = set()                                   # with --day: files the manifest says landed that day
+LANDED = {}                                         # file name -> landing time, filled by event_files
+_FILES = []                                         # event_files' result, listed once per run
+
+
+def listed_files(args):
+    if not _FILES:
+        _FILES.extend(event_files(args))
+    return _FILES
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--landing", default=os.environ.get("LANDING_DIR", "/opt/kloudkart/landing"))
@@ -72,6 +103,10 @@ ap.add_argument("--scoreboard", choices=("v1", "v2"), default=None,
 ap.add_argument("--out", default=None, help="also write the JSON result here")
 ap.add_argument("--topic-dump", default=None,
                 help="reconcile against a dump of the topic (tools/dump_topic.py) instead of landing/")
+ap.add_argument("--day", default=None, metavar="YYYY-MM-DD",
+                help="check only the files that landed on this UTC day (by file time), and the database "
+                     "rows that came from them. Cost grows with one day's files, not with the whole archive. "
+                     "C5, C7 and C8 stay whole-table checks: they are SQL or file names only, so they are cheap")
 ap.add_argument("--all", action="store_true",
                 help="expect EVERY file on disk to be loaded (use once the feed has stopped "
                      "and the job has caught up). Default: judge only files the job has read, "
@@ -90,6 +125,12 @@ MIN_TS = datetime(2020, 1, 1, tzinfo=timezone.utc)
 conn = psycopg.connect(host=os.environ["PGHOST"], port=os.environ["PGPORT"],
                        dbname=os.environ["PGDATABASE"], user=os.environ["PGUSER"],
                        password=os.environ["PGPASSWORD"])
+if args.day:
+    with conn.cursor() as c:
+        c.execute("SELECT source_file FROM kloudkart.file_manifest "
+                  "WHERE (landed_at AT TIME ZONE 'UTC')::date = %s::date", (args.day,))
+        DAY_NAMES.update(r[0] for r in c.fetchall())
+    conn.commit()
 
 if args.all:
     # --all compares EVERY file on disk with the database. If the job is still
@@ -99,7 +140,7 @@ if args.all:
     # file that is on disk now is in the manifest, THEN take the snapshot.
     conn.autocommit = True
     wanted = ({json.loads(x)["batch_file"] for x in Path(args.topic_dump).read_text(encoding="utf-8").splitlines()}
-              if args.topic_dump else {f.name for f in event_files(args)})
+              if args.topic_dump else {f.name for f in listed_files(args)})
     deadline = time.time() + args.wait
     while True:
         loaded = {r[0] for r in conn.execute(
@@ -127,8 +168,19 @@ cur.execute("SELECT source_file, data_lines FROM file_manifest")
 MANIFEST = dict(cur.fetchall())
 
 
+PLAIN_TS = re.compile(r"(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)")
+
+
 def parse_ts(s):
     s = (s or "").strip()
+    # fast path for the commonest format, ~10x quicker than strptime; any other text
+    # (or an impossible date) falls through to the full rules below, so results are identical
+    m = PLAIN_TS.fullmatch(s)
+    if m:
+        try:
+            return datetime(*map(int, m.groups()), tzinfo=timezone.utc)
+        except ValueError:
+            pass
     for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S%z", "%d/%m/%Y %H:%M"):
         try:
             d = datetime.strptime(s, fmt)
@@ -173,11 +225,11 @@ def sources():
                 continue
             yield name, sorted(groups[name], key=lambda t: (t[2], t[0])), TOPIC_WIDTH_FLOOR
         return
-    for f in event_files(args):
+    for f in listed_files(args):
         if not args.all and f.name not in MANIFEST:
             skipped_unread.append(f.name)
             continue
-        landed = datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc)
+        landed = LANDED[f.name]
         # physical line numbers (1-based, split on \r?\n only), the documented lineage rule
         yield f.name, [(i, ln, landed) for i, ln in
                        enumerate(re.split(r"\r?\n", f.read_bytes().decode("utf-8")), 1) if ln != ""], 0
@@ -235,7 +287,8 @@ for name, numbered, width_floor in sources():
 
 result = {"checked_at": datetime.now(timezone.utc).isoformat(),
           "source": f"topic dump {args.topic_dump}" if args.topic_dump else f"folder {args.landing} and its archive",
-          "mode": "all files on disk" if args.all else "files the job has read",
+          "mode": ("all files on disk" if args.all else "files the job has read")
+                  + (f", landed on {args.day} only" if args.day else ""),
           "unread_files_excluded": len(skipped_unread),
           "files_on_disk": len(files_on_disk), "data_lines_on_disk": sum(files_on_disk.values()),
           "expected_events": len(expected), "expected_quarantine": len(quarantine), "checks": {}}
@@ -246,29 +299,70 @@ def check(name, ok, **detail):
 
 
 # C1 events
-cur.execute("SELECT event_id, source_file, line_no FROM shopper_events")
-db_src = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
+DAY_FILES = list(files_on_disk) if args.day else None
+EXPECTED_IDS = list(expected)
+if args.day:
+    # one day: the rows that came from that day's files, plus the rows for every event
+    # those files contain (an event re-sent today may have been loaded from an earlier file)
+    # (by file first, then by id only for what is left: one id list of a whole day is slow)
+    # a join with the list (not "= ANY"): PostgreSQL then hashes it instead of testing
+    # every row against every name (16 s against 8 s for one day of 740 files)
+    cur.execute("SELECT e.event_id, e.source_file, e.line_no FROM shopper_events e "
+                "JOIN unnest(%s::text[]) f(name) ON f.name = e.source_file", (DAY_FILES,))
+    db_src = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
+    rest = [k for k in EXPECTED_IDS if k not in db_src]
+    if rest:
+        cur.execute("SELECT e.event_id, e.source_file, e.line_no FROM shopper_events e "
+                    "JOIN unnest(%s::text[]) i(id) ON i.id = e.event_id", (rest,))
+        db_src.update({r[0]: (r[1], r[2]) for r in cur.fetchall()})
+else:
+    cur.execute("SELECT event_id, source_file, line_no FROM shopper_events")
+    db_src = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
 db_ids = set(db_src)
-missing, extra = set(expected) - db_ids, db_ids - set(expected)
+missing = set(expected) - db_ids
+extra = ({k for k, v in db_src.items() if v[0] in files_on_disk} if args.day else db_ids) - set(expected)
 # lineage: each event must point at the line it was taken from, i.e. the FIRST
 # occurrence (earliest landed file, then file name, then line). Catches the
 # 2026-12-17 bug where every streamed row claimed line 1.
-wrong_line = [k for k in set(expected) & db_ids if db_src[k] != expected[k][0][1:]]
+# With --day, an event whose row points at a file from ANOTHER day was first
+# delivered there; that file must be loaded and must have landed no later.
+earlier = {k: db_src[k][0] for k in set(expected) & db_ids if args.day and db_src[k][0] not in files_on_disk}
+wrong_line = [k for k in set(expected) & db_ids if k not in earlier and db_src[k] != expected[k][0][1:]]
+if earlier:
+    cur.execute("SELECT source_file, landed_at FROM file_manifest WHERE source_file = ANY(%s)",
+                (sorted(set(earlier.values())),))
+    landed_at = dict(cur.fetchall())
+    wrong_line += [k for k, f in earlier.items() if f not in landed_at or landed_at[f] > expected[k][0][0]]
 check("C1_events_exact", not missing and not extra and not wrong_line,
       expected=len(expected), in_db=len(db_ids), missing=len(missing), unexpected=len(extra),
+      first_delivered_on_another_day=len(earlier),
       missing_sample=sorted(missing)[:5], wrong_source_line=len(wrong_line),
       wrong_source_line_sample=[[k, *db_src[k], *expected[k][0][1:]] for k in sorted(wrong_line)[:3]])
 
 # C2 quarantine
-cur.execute("SELECT line_hash, reason FROM quarantine_events")
+if args.day:
+    cur.execute("SELECT q.line_hash, q.reason FROM quarantine_events q "
+                "JOIN unnest(%s::text[]) f(name) ON f.name = q.source_file "
+                "UNION SELECT q.line_hash, q.reason FROM quarantine_events q "
+                "JOIN unnest(%s::text[]) h(hash) ON h.hash = q.line_hash", (DAY_FILES, list(quarantine)))
+else:
+    cur.execute("SELECT line_hash, reason FROM quarantine_events")
 db_q = dict(cur.fetchall())
 check("C2_quarantine_exact", set(db_q) == set(quarantine) and all(db_q[k] == v for k, v in quarantine.items() if k in db_q),
       expected=len(quarantine), in_db=len(db_q), by_reason=dict(Counter(quarantine.values())))
 
 # C3 day x category x type
+# With --day, an event first delivered on another day is judged on that day: a
+# re-sent copy may differ (the feed does this), and the database keeps the first.
+if earlier:
+    expected = {k: v for k, v in expected.items() if k not in earlier}
 exp_c = Counter((r["day"], r["category"], r["event_type"]) for _, r in expected.values())
-cur.execute("""SELECT (event_time AT TIME ZONE 'UTC')::date::text, category, event_type, count(*)
-               FROM shopper_events GROUP BY 1,2,3""")
+# with --day, both sides cover the events loaded FROM that day's files (C1 has
+# already proven those are exactly the expected ones, so no id list is needed)
+ID_SCOPE, ID_ARGS = (("JOIN unnest(%s::text[]) f(name) ON f.name = shopper_events.source_file", (DAY_FILES,))
+                      if args.day else ("", ()))
+cur.execute(f"""SELECT (event_time AT TIME ZONE 'UTC')::date::text, category, event_type, count(*)
+                FROM shopper_events {ID_SCOPE} GROUP BY 1,2,3""", ID_ARGS)
 db_c = {(d, c, t): n for d, c, t, n in cur.fetchall()}
 diff = {f"{k}": (exp_c.get(k, 0), db_c.get(k, 0)) for k in set(exp_c) | set(db_c) if exp_c.get(k, 0) != db_c.get(k, 0)}
 check("C3_counts_by_day_category_type", not diff, cells=len(exp_c), differences=diff)
@@ -281,9 +375,9 @@ for _, r in expected.values():
         exp_p[r["day"]] += 1
         if r["price"] is not None:
             exp_v[r["day"]] += r["price"] * r["qty"]
-cur.execute("""SELECT (event_time AT TIME ZONE 'UTC')::date::text, count(*),
-                      coalesce(sum(quantity * unit_price_ghs), 0)
-               FROM shopper_events WHERE event_type = 'purchase' GROUP BY 1""")
+cur.execute(f"""SELECT (event_time AT TIME ZONE 'UTC')::date::text, count(*),
+                       coalesce(sum(quantity * unit_price_ghs), 0)
+                FROM shopper_events {ID_SCOPE} WHERE event_type = 'purchase' GROUP BY 1""", ID_ARGS)
 db_p = {d: (n, v) for d, n, v in cur.fetchall()}
 pdiff = {d: {"expected": (exp_p[d], str(exp_v[d])), "db": [db_p.get(d, (0, 0))[0], str(db_p.get(d, (0, 0))[1])]}
          for d in set(exp_p) | set(db_p)
@@ -299,8 +393,10 @@ mm = cur.fetchone()[0]
 cur.execute("SELECT coalesce(sum(views+add_to_carts+purchases),0), coalesce(sum(purchases),0) "
             f"FROM {SB_TABLE}")
 sb_total, sb_purch = cur.fetchone()
-check("C5_scoreboard_equals_raw", mm == 0 and sb_total == len(db_ids), scoreboard=args.scoreboard, mismatched_cells=mm,
-      scoreboard_events=int(sb_total), raw_events=len(db_ids), scoreboard_purchases=int(sb_purch))
+cur.execute("SELECT count(*) FROM shopper_events")      # whole table, also with --day
+raw_total = cur.fetchone()[0]
+check("C5_scoreboard_equals_raw", mm == 0 and sb_total == raw_total, scoreboard=args.scoreboard, mismatched_cells=mm,
+      scoreboard_events=int(sb_total), raw_events=raw_total, scoreboard_purchases=int(sb_purch))
 
 # C6 files read whole
 man = MANIFEST

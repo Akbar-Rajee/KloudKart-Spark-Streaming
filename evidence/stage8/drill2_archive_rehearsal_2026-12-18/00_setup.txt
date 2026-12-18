@@ -1,0 +1,4 @@
+2026-12-18T19:12:33Z 0. set up an isolated database with the v1 schema (sql 001-003)
+CREATE DATABASE
+2026-12-18T19:12:36Z start drill_v1 (archiving on) and feed 20 files
+started: drill_v1 (pid 218); log: logs/drill_v1.log

@@ -1,0 +1,4 @@
+2026-12-18T19:14:26Z 3. stop v1
+stop requested: finishing the batch in flight...
+stopped cleanly
+raw_events=1781

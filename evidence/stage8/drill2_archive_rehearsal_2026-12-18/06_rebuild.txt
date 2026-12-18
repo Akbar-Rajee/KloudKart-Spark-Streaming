@@ -1,0 +1,13 @@
+2026-12-18T19:15:31Z 6. give v2 the history: rebuild its board from raw events
+ board  | cells | views | purchases | shoppers | buyers 
+--------+-------+-------+-----------+----------+--------
+ before |     0 |     0 |         0 |        0 |      0
+ after  |    53 |  1511 |        60 |     1067 |     60
+(2 rows)
+
+ mismatched_cells_must_be_0 
+----------------------------
+                          0
+(1 row)
+
+COMMIT

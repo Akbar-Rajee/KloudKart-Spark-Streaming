@@ -1,0 +1,3 @@
+2026-12-18T19:15:09Z 5. start v2 (plain ops start: follows the active version)
+landing/ before start: 15 files; archived: 23
+started: drill_v2 (pid 2027); log: logs/drill_v2.log

@@ -1,0 +1,17 @@
+2026-12-18T19:14:13Z 1. before numbers
+SET
+-[ RECORD 1 ]---------+-----------------------
+taken_at_utc          | 2026-12-18 19:14:14+00
+raw_events            | 1614
+raw_purchases         | 53
+raw_purchase_value    | 94986.67
+sb_views              | 1370
+sb_carts              | 191
+sb_purchases          | 53
+sb_purchase_value     | 94986.67
+quarantined           | 18
+files_read            | 20
+batches               | 12
+duplicates_rejected   | 13
+scoreboard_mismatches | 0
+

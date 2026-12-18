@@ -109,7 +109,7 @@ The six major decisions, one line each: `docs/decisions/README.md`.
 ├── jobs/                         runs inside the containers
 │   ├── stream_events.py          the streaming job (folder or queue source)
 │   ├── poller.py                 the simpler design (plain Python), for ADR-005
-│   ├── reconcile.py              independent re-read of every file (landing/ and its archive, or the topic) vs the database
+│   ├── reconcile.py              independent re-read of every file (landing/ and its archive, or the topic) vs the database; --day for one day
 │   ├── freshness_monitor.py      the freshness alert (data on-call)
 │   ├── checkout_watch.py         the checkout-drop alert (promotion owner)
 │   ├── compare_designs.py        proves two runs loaded identical data

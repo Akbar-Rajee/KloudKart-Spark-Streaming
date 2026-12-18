@@ -1,0 +1,4 @@
+2026-12-18T19:16:46Z stop v2
+stop requested: finishing the batch in flight...
+stopped cleanly
+2026-12-18T19:16:53Z done
