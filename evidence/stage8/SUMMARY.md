@@ -37,6 +37,9 @@ Archiving means a new version can no longer get the day back by re-reading `land
 ## Validation on the live data (2026-12-18, evening)
 Read-only: smoke test passed; `reconcile.py --all` and `--day` for both days pass all 8 checks; every line read is accounted for (kept + duplicates refused + quarantined, 0 unexplained per job version); all 856 bad lines are in `quarantine_events` with their reason and raw text. `validation_2026-12-18/`.
 
+## Hardening, tested and run live (2026-12-19)
+The code from the 18 December robustness review was tested before going live: 15/15 unit tests, the Spark and Python parsers agreeing on all 27,919 lines compared, and 8/8 writer checks on a scratch database (a killed connection, a refused value, a version switch mid-batch). Then the job ran on the shipped feed for 15 minutes: 177 batches, 0 failures, freshness p95 10.2 s (worst 13.5 s). The feed replayed already-loaded events, so it was also a re-upload test: 24,170 rows refused as duplicates, 0 inserted, totals unchanged; the quarantine grew from 856 to 1,011 rows and lost none. Reconciliation passed for the whole archive and for each day. `hardening_2026-12-19/`.
+
 ## Fixes made because of the drills
 | Gap found | Fix | Where |
 |---|---|---|

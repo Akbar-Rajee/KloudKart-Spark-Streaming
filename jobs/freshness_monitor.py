@@ -66,14 +66,18 @@ def now():
 
 def log(rec):
     rec = {"ts": now().isoformat(timespec="seconds"), **rec}
-    with LOG_FILE.open("a") as fh:
-        fh.write(json.dumps(rec, default=str) + "\n")
-    print(json.dumps(rec, default=str), flush=True)
+    line = json.dumps(rec, default=str)
+    print(line, flush=True)                       # docker logs: works even when the disk is full
+    try:
+        with LOG_FILE.open("a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+    except OSError as e:                          # disk full / read-only: keep watching
+        print(json.dumps({"event": "log_write_failed", "error": str(e)}), file=sys.stderr, flush=True)
 
 
 def load_state():
     try:
-        return json.loads(STATE_FILE.read_text())
+        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {"firing": False, "over": 0, "under": 0, "fired_at": None,
                 "last_sent": None, "max_lag_s": 0.0}
@@ -81,14 +85,21 @@ def load_state():
 
 def save_state(s):
     tmp = STATE_FILE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(s, default=str))
-    tmp.replace(STATE_FILE)
+    try:
+        tmp.write_text(json.dumps(s, default=str), encoding="utf-8")
+        tmp.replace(STATE_FILE)
+    except OSError as e:          # state is also in memory; losing the file only matters on restart
+        print(json.dumps({"event": "state_write_failed", "error": str(e)}), file=sys.stderr, flush=True)
 
 
 def connect():
     return psycopg.connect(host=os.environ["PGHOST"], port=os.environ["PGPORT"],
                            dbname=os.environ["PGDATABASE"], user=os.environ["PGUSER"],
-                           password=os.environ["PGPASSWORD"], autocommit=True, connect_timeout=5)
+                           password=os.environ["PGPASSWORD"], autocommit=True, connect_timeout=5,
+                           # a paused or half-open database must not hang the watchdog: each
+                           # query gives up after 5 s, a dead peer is noticed in ~25 s
+                           options="-c statement_timeout=5000",
+                           keepalives=1, keepalives_idle=10, keepalives_interval=5, keepalives_count=3)
 
 
 # Names already confirmed in file_manifest. A loaded file stays loaded (manifest rows

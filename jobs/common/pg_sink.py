@@ -17,8 +17,13 @@ All three happen in ONE transaction: claim + raw insert + scoreboard + quarantin
 the database either before the batch or after it, never in between.
 
 Efficiency: rows go in with COPY (bulk, one round trip per table) into
-transaction-local temp tables, then a single set-based INSERT ... SELECT. No
-per-row INSERTs.
+session temp tables (created once per connection, emptied at every commit), then
+a single set-based INSERT ... SELECT. No per-row INSERTs.
+
+Robustness: every database call is retried on a transient error (restart, network
+blip, lock conflict), the connection detects a dead peer in ~25 s (TCP keepalives
+and a user timeout), and each batch re-checks that its version is still the active
+one (sql/set_active_version.sql then waits for the batch in flight).
 """
 import logging
 import os
@@ -38,19 +43,33 @@ EVENT_COLS = ["event_id", "event_time", "event_type", "category", "category_sour
 QUAR_COLS = ["line_hash", "reason", "raw_line", "source_file", "line_no", "landed_at"]
 FILE_COLS = ["source_file", "landed_at", "has_header", "data_lines"]
 
+# Created once per connection; ON COMMIT DELETE ROWS empties them at every commit
+# (a rollback discards what the failed batch copied in). Creating and dropping three
+# tables per batch, as before, churned the system catalog ~17,000 times a day.
 _STAGE_DDL = """
-CREATE TEMP TABLE stg_events (
+CREATE TEMP TABLE IF NOT EXISTS stg_events (
     event_id text, event_time timestamptz, event_type text, category text,
     category_source text, category_label_mismatch boolean, session_id text,
     customer_id text, product_id integer, quantity integer, unit_price_ghs numeric(14,2),
     price_status text, device text, city text, event_type_raw text, category_raw text,
-    source_file text, line_no integer, landed_at timestamptz) ON COMMIT DROP;
-CREATE TEMP TABLE stg_quarantine (
+    source_file text, line_no integer, landed_at timestamptz) ON COMMIT DELETE ROWS;
+CREATE TEMP TABLE IF NOT EXISTS stg_quarantine (
     line_hash text, reason text, raw_line text, source_file text, line_no integer,
-    landed_at timestamptz) ON COMMIT DROP;
-CREATE TEMP TABLE stg_files (
-    source_file text, landed_at timestamptz, has_header boolean, data_lines integer) ON COMMIT DROP;
+    landed_at timestamptz) ON COMMIT DELETE ROWS;
+CREATE TEMP TABLE IF NOT EXISTS stg_files (
+    source_file text, landed_at timestamptz, has_header boolean, data_lines integer) ON COMMIT DELETE ROWS;
 """
+
+# transient: the transaction rolled back, so the same work can simply be tried again
+TRANSIENT = (psycopg.OperationalError, psycopg.errors.SerializationFailure,
+             psycopg.errors.DeadlockDetected)
+# deterministic: the same batch fails the same way every time (a value the parser
+# let through that the database refuses). Not retried; logged with what to do.
+DATA_ERRORS = (psycopg.DataError, psycopg.IntegrityError)
+
+
+class VersionNotActive(RuntimeError):
+    """This job's version is no longer the one the database says may write."""
 
 # Insert new events (first-seen wins, also within the batch); only the inserted
 # (returned) rows reach the scoreboard; changes to settled minutes are logged.
@@ -177,7 +196,9 @@ class PgSink:
         self.merge_sql = MERGE_SQL[scoreboard_version]
         self.statement_timeout_ms = statement_timeout_ms
         self.retries = retries
+        self.scoreboard_version = scoreboard_version
         self.conn = None
+        self.has_version_table = None       # learnt on the first connection
         self.fault_before_commit = None     # set only by fault-injection tests
 
     # ------------------------------------------------------------ connection
@@ -186,58 +207,75 @@ class PgSink:
             return self.conn
         self.conn = psycopg.connect(**self.conninfo, autocommit=False,
                                     application_name=f"kloudkart-{self.query_name}",
-                                    connect_timeout=10)
+                                    connect_timeout=10,
+                                    # a dead peer (host gone, network cut mid-batch) is noticed
+                                    # in ~25 s instead of the OS default of hours
+                                    keepalives=1, keepalives_idle=10, keepalives_interval=5,
+                                    keepalives_count=3, tcp_user_timeout=30000)
         with self.conn.cursor() as cur:
             # a stuck database must fail the batch loudly, not hang it forever
             cur.execute(f"SET statement_timeout = {int(self.statement_timeout_ms)}")
+            # and a stuck client must not hold locks (the version row, the claim) for ever
+            cur.execute("SET idle_in_transaction_session_timeout = 120000")
             cur.execute("SET search_path = kloudkart, public")
             cur.execute("SET TIME ZONE 'UTC'")
+            cur.execute(_STAGE_DDL)
+            if self.has_version_table is None:
+                cur.execute("SELECT to_regclass('active_version') IS NOT NULL")
+                self.has_version_table = cur.fetchone()[0]
         self.conn.commit()
         return self.conn
 
+    def _retry(self, what, fn):
+        """Run fn(conn) in its own transaction, retrying transient errors with back-off."""
+        attempt = 0
+        while True:
+            attempt += 1
+            conn = self._connect()
+            try:
+                result = fn(conn)
+                conn.commit()
+                return result
+            except TRANSIENT as e:
+                with contextlib.suppress(Exception):
+                    conn.rollback()
+                self.close()
+                self.conn = None
+                if attempt >= self.retries:
+                    raise
+                wait = min(2 ** attempt, 30)
+                log.warning("%s: transient DB error (%s), retry %d/%d in %ss",
+                            what, type(e).__name__, attempt, self.retries, wait)
+                time.sleep(wait)
+
     def close(self):
         if self.conn is not None:
-            self.conn.close()
+            with contextlib.suppress(Exception):
+                self.conn.close()
 
     def already_committed(self, batch_id: int) -> bool:
-        conn = self._connect()
-        with conn.cursor() as cur:
-            cur.execute("SELECT 1 FROM batch_log WHERE query_name=%s AND batch_id=%s",
-                        (self.query_name, batch_id))
-            found = cur.fetchone() is not None
-        conn.commit()
-        return found
+        return self._retry("already_committed", lambda c: c.execute(
+            "SELECT 1 FROM batch_log WHERE query_name=%s AND batch_id=%s",
+            (self.query_name, batch_id)).fetchone() is not None)
 
     def active_version(self):
         """(query_name, scoreboard_version) allowed to write, or None if the database
         predates sql/004 (no active_version table: nothing to enforce)."""
-        conn = self._connect()
-        with conn.cursor() as cur:
-            cur.execute("SELECT to_regclass('active_version') IS NOT NULL")
-            if not cur.fetchone()[0]:
-                conn.commit()
-                return None
-            cur.execute("SELECT query_name, scoreboard_version FROM active_version")
-            row = cur.fetchone()
-        conn.commit()
+        self._connect()
+        if not self.has_version_table:
+            return None
+        row = self._retry("active_version", lambda c: c.execute(
+            "SELECT query_name, scoreboard_version FROM active_version").fetchone())
         return tuple(row) if row else None
 
     def last_committed_batch(self):
         """Highest batch id this query has committed to the database, or None."""
-        conn = self._connect()
-        with conn.cursor() as cur:
-            cur.execute("SELECT max(batch_id) FROM batch_log WHERE query_name=%s", (self.query_name,))
-            last = cur.fetchone()[0]
-        conn.commit()
-        return last
+        return self._retry("last_committed_batch", lambda c: c.execute(
+            "SELECT max(batch_id) FROM batch_log WHERE query_name=%s", (self.query_name,)).fetchone()[0])
 
     def load_catalogue(self):
-        conn = self._connect()
-        with conn.cursor() as cur:
-            cur.execute("SELECT product_id, category, list_price_ghs FROM ref_product")
-            rows = cur.fetchall()
-        conn.commit()
-        return rows
+        return self._retry("load_catalogue", lambda c: c.execute(
+            "SELECT product_id, category, list_price_ghs FROM ref_product").fetchall())
 
     # ----------------------------------------------------------------- write
     def write_batch(self, batch_id: int, started_at, events, quarantine, files, header_lines: int):  # noqa: PLR0913 - the parts of one batch, written in one transaction
@@ -249,8 +287,16 @@ class PgSink:
             attempt += 1
             try:
                 return self._write_once(batch_id, started_at, events, quarantine, files, header_lines)
-            except (psycopg.OperationalError, psycopg.errors.SerializationFailure,
-                    psycopg.errors.DeadlockDetected) as e:
+            except DATA_ERRORS as e:
+                # nothing was written (rolled back). It will fail the same way on every
+                # restart, so say exactly which batch and files, and what to do.
+                log.error("batch %s refused by the database (%s: %s). Files: %s. It will fail again "
+                          "on restart: quarantine the offending line by hand or add a parser rule "
+                          "(runbook section 8b)",
+                          batch_id, type(e).__name__, str(e).splitlines()[0][:300],
+                          [f[0] for f in files][:10])
+                raise
+            except TRANSIENT as e:
                 # transient: database restarting, network blip, lock conflict.
                 # The transaction rolled back, so retrying is safe.
                 self.close()
@@ -279,7 +325,17 @@ class PgSink:
                     conn.rollback()
                     return {"skipped": True}
 
-                cur.execute(_STAGE_DDL)
+                if self.has_version_table:
+                    # Fence: still the active version? FOR SHARE makes a version switch
+                    # (an UPDATE of this row) wait until this batch has committed, so no
+                    # batch of the old version can land after the switch.
+                    cur.execute("SELECT query_name, scoreboard_version FROM active_version FOR SHARE")
+                    row = cur.fetchone()
+                    if row is not None and tuple(row) != (q, self.scoreboard_version):
+                        conn.rollback()
+                        raise VersionNotActive(f"active version is {row[0]} (scoreboard {row[1]}), "
+                                               f"this job is {q} (scoreboard {self.scoreboard_version})")
+
                 with cur.copy(f"COPY stg_events ({', '.join(EVENT_COLS)}) FROM STDIN") as cp:
                     for r in events:
                         cp.write_row(r)

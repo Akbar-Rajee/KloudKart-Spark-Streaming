@@ -68,6 +68,13 @@ flowchart TB
 | Someone is told when it breaks | Freshness monitor → email | Fired and cleared on real outages (`evidence/stage5`, Drill 1) |
 | One writer at a time | `active_version` + start-up guard | Mistaken v1 start refused after the cutover (`evidence/stage8/drill2_04_active_version_guard.txt`) |
 | The business is told when buyers stop paying | Checkout-drop watch → email | 0 false alarms backtested on the real feed; fired and cleared on a recreated sale (`evidence/stage9`) |
+| One bad line cannot stop the pipeline | Everything the database would refuse is decided by the parser first (`jobs/common/rules.py`: NUL, quantity, price, catalogue category) | Spark-vs-Python parity on 27,919 lines; scratch-database integration test (`tests/`) |
+| A version that is no longer active writes nothing | Each batch re-reads `active_version` `FOR SHARE`; a switch waits for the batch in flight | Integration test checks 5 and 6 |
+| A failure that repeats ends cleanly, with a reason | Restart policy: back-off 5-60 s, stop after 6 failures in a row with no progress (or 10 in 10 min) | Unit tests (`tests/test_rules.py`) |
+| Brief database outages are ridden out | Every database call retried with back-off; dead connection noticed in ~25 s (keepalives) | Integration test check 8 (connection killed between batches) |
+| The watchdogs are watched | Health checks on the alert services' logs; a full disk no longer stops them | `docker compose ps` shows `healthy` / `unhealthy` |
+
+**Robustness review, 2026-12-18.** An independent read of the code listed 14 failure modes; all are handled as above or in the runbook (section 8b). Efficiency changes from the same review: the quarantine hash is computed only for the ~1 % of lines that need one, one database round trip per batch fewer, staging tables created once per connection instead of three per batch, and BRIN indexes for the one-day check and the freshness monitor (`sql/007_hardening.sql`).
 
 ## Alternatives built or planned
 - **Plain-Python poller** (`jobs/poller.py`): same parsing rules, same writer, no Spark. Proven to load identical rows; measured against Spark in the load test (ADR-005).

@@ -20,13 +20,19 @@ docker compose injects from .env):
     TRIGGER_SECONDS        5                   how often to look for new files
     MAX_FILES_PER_TRIGGER  500                 bounds a catch-up batch after downtime
     SETTLE_MINUTES         30                  late-data threshold (ADR-003)
-    MAX_RESTARTS           20                  auto-restarts within RESTART_WINDOW_S
-    RESTART_WINDOW_S       600
+    MAX_CONSECUTIVE_FAILURES 6                 give up after this many failures in a row with no
+                                               batch committed in between (a batch that always fails)
+    MAX_RESTARTS           10                  ... or this many failures within RESTART_WINDOW_S
+    RESTART_WINDOW_S       600                 (common/rules.py RestartPolicy)
+
+Exit codes: 0 stopped cleanly; 1 gave up after repeated failures; 3 refused to
+start or stopped writing (another version is active, or checkpoint and database disagree).
 
 Stop gracefully: create  logs/STOP_<QUERY_NAME>  (the job finishes the batch in
 flight and exits), or send SIGTERM. A hard kill (-9) is also safe: every write
 is idempotent, so the restart simply replays or skips the batch in flight.
 """
+import hashlib
 import json
 import logging
 import os
@@ -45,7 +51,8 @@ from pyspark.sql import functions as F  # noqa: E402
 from pyspark.errors import StreamingQueryException  # noqa: E402
 
 from common.parsing import apply_catalogue, classify_lines, explode_lines, parse_events  # noqa: E402
-from common.pg_sink import EVENT_COLS, PgSink, as_utc  # noqa: E402
+from common.pg_sink import EVENT_COLS, PgSink, VersionNotActive, as_utc  # noqa: E402
+from common.rules import ALLOWED_CATEGORIES, RestartPolicy, sanitise_for_storage  # noqa: E402
 
 # ------------------------------------------------------------------ config
 QUERY_NAME = os.environ.get("QUERY_NAME", "shopper_events_v1")
@@ -59,7 +66,8 @@ LOG_DIR = os.environ.get("LOG_DIR", "/opt/kloudkart/logs")
 TRIGGER_SECONDS = int(os.environ.get("TRIGGER_SECONDS", "5"))
 MAX_FILES_PER_TRIGGER = int(os.environ.get("MAX_FILES_PER_TRIGGER", "500"))
 SETTLE_MINUTES = int(os.environ.get("SETTLE_MINUTES", "30"))
-MAX_RESTARTS = int(os.environ.get("MAX_RESTARTS", "20"))
+MAX_CONSECUTIVE_FAILURES = int(os.environ.get("MAX_CONSECUTIVE_FAILURES", "6"))
+MAX_RESTARTS = int(os.environ.get("MAX_RESTARTS", "10"))
 RESTART_WINDOW_S = int(os.environ.get("RESTART_WINDOW_S", "600"))
 CATALOGUE_REFRESH_S = 300
 KAFKA_BOOTSTRAP = os.environ.get("KAFKA_BOOTSTRAP", "redpanda:9092")
@@ -112,19 +120,32 @@ if _fault_kind == "before_commit":
     sink.fault_before_commit = int(_fault_batch)
 
 _catalogue = {"df": None, "loaded": 0.0}
+# per run of the query: batches committed (progress, for the restart policy), whether
+# the first batch has been checked for a replay, and an exit code a batch asks for
+_run = {"commits": 0, "replay_checked": False, "exit_code": None}
 
 
 def catalogue_df():
-    """Product reference, reloaded every 5 minutes (it is 26 rows: broadcast)."""
+    """Product reference, reloaded every 5 minutes (it is 26 rows: broadcast).
+
+    A product whose category the events table would refuse (its CHECK constraint)
+    is left out and logged, so one bad catalogue row cannot fail every batch; its
+    events fall back to their own label, as for any product the catalogue lacks."""
     if _catalogue["df"] is None or time.time() - _catalogue["loaded"] > CATALOGUE_REFRESH_S:
         rows = sink.load_catalogue()
+        good = [(int(p), c, lp) for p, c, lp in rows if c in ALLOWED_CATEGORIES]
+        if len(good) < len(rows):
+            log.error(json.dumps({"event": "catalogue_rows_ignored",
+                                  "rows": [[p, c] for p, c, _ in rows if c not in ALLOWED_CATEGORIES][:20],
+                                  "reason": "category not one of " + ", ".join(ALLOWED_CATEGORIES)}))
         df = spark.createDataFrame(
-            [(int(p), c, lp) for p, c, lp in rows],
-            "product_id INT, catalogue_category STRING, list_price_ghs DECIMAL(14,2)")
-        _catalogue["df"] = df.cache()
-        _catalogue["df"].count()
+            good, "product_id INT, catalogue_category STRING, list_price_ghs DECIMAL(14,2)").cache()
+        df.count()
+        old, _catalogue["df"] = _catalogue["df"], df
+        if old is not None:
+            old.unpersist()                   # release the previous copy (one every 5 min)
         _catalogue["loaded"] = time.time()
-        log.info("catalogue loaded: %d products", len(rows))
+        log.info("catalogue loaded: %d products", len(good))
     return _catalogue["df"]
 
 
@@ -158,28 +179,39 @@ def build_source():
 def process_batch(lines_df, batch_id: int):
     started = now_utc()
     t0 = time.perf_counter()
-    if sink.already_committed(batch_id):
-        # replay of a batch whose effects are already in the database (e.g. the
-        # job died between the DB commit and Spark's own commit): skip the work
-        log.info(json.dumps({"event": "batch_skipped_already_committed", "batch_id": batch_id}))
-        return
+    if not _run["replay_checked"]:
+        # Only the first batch after a (re)start can be a replay of a batch whose
+        # effects are already in the database (the job died between the DB commit and
+        # Spark's own). Skip its Spark work. Later batches need no extra round trip:
+        # the claim in write_batch refuses a replay anyway.
+        _run["replay_checked"] = True
+        if sink.already_committed(batch_id):
+            log.info(json.dumps({"event": "batch_skipped_already_committed", "batch_id": batch_id}))
+            return
 
     classified = classify_lines(lines_df, MIN_EXPECTED_TOKENS).persist()
     try:
         parsed = apply_catalogue(parse_events(classified), catalogue_df())
         out = parsed.select(*[F.col(c) for c in EVENT_COLS],
-                            F.col("raw_line"), F.col("quarantine_reason"),
-                            F.sha2(F.col("raw_line"), 256).alias("line_hash"))
+                            F.col("raw_line"), F.col("quarantine_reason"))
         rows = out.collect()
-        files = (classified.groupBy("source_file")
-                 .agg(F.min("landed_at").alias("landed_at"),
-                      F.max(F.col("file_has_header").cast("int")).alias("has_header"),
-                      F.sum((F.col("line_kind") == "data").cast("int")).alias("data_lines"),
-                      F.sum((F.col("line_kind") == "header").cast("int")).alias("header_lines"))
-                 .collect())
+        stats = [F.min("landed_at").alias("landed_at"),
+                 F.max(F.col("file_has_header").cast("int")).alias("has_header"),
+                 F.sum((F.col("line_kind") == "data").cast("int")).alias("data_lines"),
+                 F.sum((F.col("line_kind") == "header").cast("int")).alias("header_lines")]
+        if "file_complete" in classified.columns:            # folder source only
+            stats.append(F.min(F.col("file_complete").cast("int")).alias("complete"))
+        files = classified.groupBy("source_file").agg(*stats).collect()
     finally:
         classified.unpersist()
     t_spark = time.perf_counter() - t0
+
+    partial = [f["source_file"] for f in files if f.asDict().get("complete") == 0]
+    if partial:
+        # read while still being copied? Its remaining lines are never read again.
+        # Reconcile names it (C1/C6); runbook section 8, "A file was read half-copied".
+        log.error(json.dumps({"event": "file_possibly_partial", "batch_id": batch_id,
+                              "files": partial[:20], "count": len(partial)}))
 
     events, quarantine = [], []
     ev_idx = {c: i for i, c in enumerate(EVENT_COLS)}
@@ -190,19 +222,32 @@ def process_batch(lines_df, batch_id: int):
             t[ev_idx["landed_at"]] = as_utc(t[ev_idx["landed_at"]])
             events.append(t)
         else:
-            quarantine.append((r["line_hash"], r["quarantine_reason"], r["raw_line"],
-                               r["source_file"], r["line_no"], as_utc(r["landed_at"])))
+            # hash of the line exactly as read (Spark strings are UTF-8, as here); only the
+            # quarantined ~1 % need one, so it is computed here, not in Spark for every row
+            raw = r["raw_line"]
+            quarantine.append((hashlib.sha256(raw.encode("utf-8")).hexdigest(), r["quarantine_reason"],
+                               sanitise_for_storage(raw), r["source_file"], r["line_no"],
+                               as_utc(r["landed_at"])))
     file_rows = [(f["source_file"], as_utc(f["landed_at"]), bool(f["has_header"]), int(f["data_lines"]))
                  for f in files]
     header_lines = sum(int(f["header_lines"]) for f in files)
 
-    m = sink.write_batch(batch_id, started, events, quarantine, file_rows, header_lines)
+    try:
+        m = sink.write_batch(batch_id, started, events, quarantine, file_rows, header_lines)
+    except VersionNotActive as e:
+        # another version was made active while this one ran (runbook section 6):
+        # nothing of this batch was written. Stop for good, do not restart.
+        _run["exit_code"] = 3
+        log.error(json.dumps({"event": "version_not_active", "batch_id": batch_id, "detail": str(e),
+                              "fix": "this version must stop; start the active one (runbook section 6)"}))
+        raise
     if m.get("skipped"):
         log.info(json.dumps({"event": "batch_skipped_already_committed", "batch_id": batch_id}))
         return
     m.update({"event": "batch_committed", "batch_id": batch_id,
               "spark_s": round(t_spark, 3), "total_s": round(time.perf_counter() - t0, 3),
               "committed_at": m["committed_at"].isoformat()})
+    _run["commits"] += 1
     log.info(json.dumps(m))
     if batch_id == FAULT_AFTER_COMMIT:
         # TEST ONLY: the database has the batch, Spark has not recorded it as
@@ -256,17 +301,18 @@ def warm_up():
                                   "value STRING, source_file STRING, landed_at TIMESTAMP")
     classified = classify_lines(explode_lines(files)).persist()
     parsed = apply_catalogue(parse_events(classified), catalogue_df())
-    parsed.select(*[F.col(c) for c in EVENT_COLS], "raw_line", "quarantine_reason",
-                  F.sha2(F.col("raw_line"), 256).alias("line_hash")).collect()
+    parsed.select(*[F.col(c) for c in EVENT_COLS], "raw_line", "quarantine_reason").collect()
     (classified.groupBy("source_file")
      .agg(F.min("landed_at"), F.max(F.col("file_has_header").cast("int")),
           F.sum((F.col("line_kind") == "data").cast("int")),
-          F.sum((F.col("line_kind") == "header").cast("int"))).collect())
+          F.sum((F.col("line_kind") == "header").cast("int")),
+          F.min(F.col("file_complete").cast("int"))).collect())
     classified.unpersist()
     log.info(json.dumps({"event": "warm_up_done", "seconds": round(time.perf_counter() - t0, 2)}))
 
 
 def start_query():
+    _run["replay_checked"] = False
     return (build_source().writeStream
             .queryName(QUERY_NAME)
             .foreachBatch(process_batch)
@@ -344,7 +390,7 @@ def main():
     active_version_guard()
     checkpoint_guard()
     warm_up()
-    restart_times = []
+    policy = RestartPolicy(MAX_CONSECUTIVE_FAILURES, MAX_RESTARTS, RESTART_WINDOW_S)
     last_logged = None
     while True:
         q = start_query()
@@ -358,29 +404,34 @@ def main():
                     log.info(json.dumps({"event": "progress", "batch_id": p["batchId"],
                                          "input_rows": p["numInputRows"],
                                          "duration_ms": p["durationMs"]}))
-                write_status(q, "running", len(restart_times))
+                write_status(q, "running", len(policy.failures))
                 if _stopping["flag"] or os.path.exists(STOP_FILE):
                     log.info(json.dumps({"event": "graceful_stop_requested"}))
                     q.stop()
                     q.awaitTermination()
-                    write_status(None, "stopped", len(restart_times))
+                    write_status(None, "stopped", len(policy.failures))
                     log.info(json.dumps({"event": "job_stopped_cleanly"}))
                     sink.close()
                     return 0
             # query ended without an exception and without a stop request
             q.awaitTermination()
         except StreamingQueryException as e:
-            now = time.time()
-            restart_times = [t for t in restart_times if now - t < RESTART_WINDOW_S] + [now]
             msg = str(e).splitlines()[0][:500]
-            log.error(json.dumps({"event": "query_failed", "restarts_in_window": len(restart_times),
-                                  "error": msg}))
-            write_status(None, "restarting", len(restart_times))
-            if len(restart_times) > MAX_RESTARTS:
-                log.error(json.dumps({"event": "giving_up", "reason": "too many restarts"}))
-                write_status(None, "failed", len(restart_times))
+            if _run["exit_code"] is not None:           # a batch asked to stop for good
+                write_status(None, "refused", len(policy.failures))
+                sink.close()
+                return _run["exit_code"]
+            give_up, why, wait = policy.on_failure(time.time(), _run["commits"])
+            log.error(json.dumps({"event": "query_failed", "failures_in_a_row": policy.consecutive,
+                                  "failures_in_window": len(policy.failures), "error": msg}))
+            if give_up:
+                log.error(json.dumps({"event": "giving_up", "reason": why,
+                                      "fix": "read the error above; docs/operations/runbook.md section 8b"}))
+                write_status(None, "failed", len(policy.failures))
+                sink.close()
                 return 1
-            time.sleep(min(5 * len(restart_times), 60))   # back off, then resume from checkpoint
+            write_status(None, "restarting", len(policy.failures))
+            time.sleep(wait)                            # back off, then resume from checkpoint
 
 
 if __name__ == "__main__":

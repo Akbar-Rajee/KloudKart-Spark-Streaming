@@ -54,7 +54,7 @@ Get-Content logs\freshness_monitor.log -Tail 3
 |---|---|---|
 | `process :` | `running (pid N)` | `NOT RUNNING` |
 | `status :` `heartbeat_utc` | within the last ~10 s | older: the job hangs (process up, loop stuck) |
-| `status :` `restarts` | 0 | climbing: it keeps crashing and auto-restarting (gives up after 20 in 10 min) |
+| `status :` `restarts` | 0 | climbing: it keeps crashing and auto-restarting (gives up after 6 failures in a row with no batch committed, or 10 in 10 min; section 8b) |
 | `database: last batch … (N s ago)` | a few seconds while files arrive | minutes while files arrive |
 | `its worst file latency` | < 30 s (typically 3–10 s) | > 30 s |
 | monitor log `"state"` / `"lag_s"` | `OK`, lag < 30 | `FIRING`, lag growing, `files_waiting` growing |
@@ -182,9 +182,19 @@ Get-Content sql\rebuild_scoreboard_v2.sql | docker compose exec -T db psql -U kl
 Only if the active version is v1 (after a rollback): use `v_scoreboard_mismatch` and `sql\rebuild_scoreboard.sql` instead.
 It prints before/after totals and `mismatched_cells_must_be_0 = 0`. Tested on a deliberately corrupted cell during a live feed (`evidence/stage6/rebuild_test.txt`).
 
+## 8b. The job stopped by itself (`giving_up`, `version_not_active`) or a batch fails every time
+`ops logs` names the cause. The job restarts itself after a failure (back-off 5 s, 10 s, … up to 60 s), and stops for good (`ops status`: `NOT RUNNING`, status `failed`) after **6 failures in a row with no batch committed**, or 10 within 10 minutes. A job that loops for ever helps nobody; a stopped one raises the freshness alert and says why.
+- **`batch N refused by the database (…)`** in `logs\shopper_events_v2.log`: one line in that batch breaks a database rule the parser does not know yet. It fails the same way on every restart, and every later file waits behind it. Nothing of the batch was written. Find the line (the log names the files), tell the data engineer, who adds a parser rule (as for NUL characters and huge quantities, `jobs\common\rules.py`, 2026-12-18), then `ops start`. Do not delete or edit the file: it is the evidence.
+- **`version_not_active`**: another version was made active while this one ran (section 6). Correct behaviour: the old version stops before writing anything more. Start the active version only.
+- **`file_possibly_partial`**: a file was read while it was still being copied in (it did not end with a newline). The lines it had are loaded; the rest will never be read again under that name. Ask the shop to re-send the file **under a new name**: events already loaded are refused as duplicates, the missing ones are added. Reconcile then shows the first file as partly read (C6), which is the record of what happened.
+- **`catalogue_rows_ignored`**: a product in `kloudkart.ref_product` has a category the events table does not accept. Its events fall back to their own label. Fix the catalogue row.
+
+**Exit codes**, for a scheduler or a script: `ops start` 0 started, 1 failed, 3 refused (guard, or another start in progress); `ops status` 0 running, 3 not running; `reconcile.py` 0 pass, 1 a check failed, 2 could not check (database unreachable: run it again, it is not a verdict).
+
 ## 9. Database down or full
-- `docker compose ps db`: not `healthy` → `docker compose up -d db`, wait for healthy, then `ops status`. The job retries database errors 5 times per batch, then crashes and auto-restarts; once the database is back, it catches up by itself. If it gave up (`giving_up` in `ops logs`), `ops start`.
-- Disk full → free space (old files in `logs/`, archived landing files), never inside `checkpoints/` or the database volume.
+- `docker compose ps db`: not `healthy` → `docker compose up -d db`, wait for healthy, then `ops status`. The job retries each database call 5 times with back-off (a dead connection is noticed within ~25 s), then the query fails and restarts from its checkpoint; once the database is back, it catches up by itself. If it gave up (`giving_up` in `ops logs`, section 8b), `ops start`.
+- `docker compose ps`: the two watchdogs (`freshness-monitor`, `checkout-watch`) show `unhealthy` when they have stopped checking (their log is older than 1 or 3 minutes). Look at `docker compose logs --tail 20 freshness-monitor`. A full disk no longer stops them: they keep checking and say `log_write_failed`.
+- Disk full → move old files out of `logs\` to other storage, and zip and move archived landing files older than the retention rule (section 0: a day's archive is kept until its `--day` check has passed and it is signed off, at least 7 days). **Never delete** a delivered file or anything inside `checkpoints\` or the database volume.
 
 ## 10. Things that look scary and are fine
 | You see | It is |

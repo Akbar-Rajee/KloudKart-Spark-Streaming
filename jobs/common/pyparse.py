@@ -14,6 +14,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 
+from .rules import MAX_QUANTITY, MAX_UNIT_PRICE_GHS, NUL, sanitise_for_storage
+
 EVENT_TYPES = {"view": "view", "page_view": "view", "product_view": "view",
                "add_to_cart": "add_to_cart", "cart_add": "add_to_cart", "addtocart": "add_to_cart",
                "purchase": "purchase", "checkout": "purchase"}
@@ -68,15 +70,39 @@ def _price(raw_price, raw_currency):
     p = raw_price.strip() if raw_price is not None else None
     if p is None or p.lower() in ("n/a", "null"):
         return None, "missing"
-    if not _PRICE.fullmatch(p):
+    # not a plain number, or too long for decimal(14,2) (Spark's try_cast gives NULL)
+    if not _PRICE.fullmatch(p) or Decimal(p) >= 10 ** 12:
         return None, "corrupt_text"
     cur = raw_currency.strip().upper() if raw_currency is not None else None
     if cur not in ("GHS", "GHP"):
         return None, "unknown_currency"
     v = Decimal(p)
     if cur == "GHP":
-        return (v / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), "pesewas_converted"
-    return v, "ok"
+        v = (v / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if v > MAX_UNIT_PRICE_GHS:
+        return None, "implausible_price"
+    return v, "pesewas_converted" if cur == "GHP" else "ok"
+
+
+def _line_reason(ln, truncated, eid, ts, landed_at, etype, qty):  # noqa: PLR0911, PLR0913 - one rule per return, in parsing.parse_events' order
+    """The quarantine reason of one data line, or None. Same order as Spark's."""
+    if NUL in ln:
+        return "contains_nul"
+    if truncated:
+        return "truncated_row"
+    if not (eid and _EVENT_ID.fullmatch(eid)):
+        return "invalid_event_id"
+    if ts is None:
+        return "invalid_event_time"
+    if not (MIN_TS <= ts <= landed_at + MAX_FUTURE):
+        return "implausible_event_time"
+    if etype is None:
+        return "unknown_event_type"
+    if qty is None or qty < 1:
+        return "invalid_quantity"
+    if qty > MAX_QUANTITY:
+        return "implausible_quantity"
+    return None
 
 
 def parse_file(name, text, landed_at, catalogue):
@@ -94,6 +120,10 @@ def parse_file(name, text, landed_at, catalogue):
         if ln.startswith(HEADER_PREFIX):
             continue
         data_lines += 1
+        if NUL in ln:              # first rule; and csv.reader refuses a line containing NUL
+            quarantine.append((hashlib.sha256(ln.encode("utf-8")).hexdigest(), "contains_nul",
+                               sanitise_for_storage(ln), name, line_no, landed_at))
+            continue
         f = next(csv.reader([ln]))
         f = [v if v != "" else None for v in f[:N_FIELDS]] + [None] * (N_FIELDS - min(len(f), N_FIELDS))
         (eid, etime, session, customer, pid, cat, etype_raw, qty_raw,
@@ -105,20 +135,7 @@ def parse_file(name, text, landed_at, catalogue):
         qty = int(q) if _INT.fullmatch(q) and INT_MIN <= int(q) <= INT_MAX else None
         eid = eid.strip() if eid is not None else None
 
-        if tokens[line_no] < expected:
-            reason = "truncated_row"
-        elif not (eid and _EVENT_ID.fullmatch(eid)):
-            reason = "invalid_event_id"
-        elif ts is None:
-            reason = "invalid_event_time"
-        elif not (MIN_TS <= ts <= landed_at + MAX_FUTURE):
-            reason = "implausible_event_time"
-        elif etype is None:
-            reason = "unknown_event_type"
-        elif qty is None or qty < 1:
-            reason = "invalid_quantity"
-        else:
-            reason = None
+        reason = _line_reason(ln, tokens[line_no] < expected, eid, ts, landed_at, etype, qty)
 
         product_id = int(pid.strip()) if pid is not None and _PID.fullmatch(pid.strip()) else None
         label = None
@@ -131,7 +148,7 @@ def parse_file(name, text, landed_at, catalogue):
 
         if reason is not None:
             h = hashlib.sha256(ln.encode("utf-8")).hexdigest()
-            quarantine.append((h, reason, ln, name, line_no, landed_at))
+            quarantine.append((h, reason, sanitise_for_storage(ln), name, line_no, landed_at))
             continue
 
         price, price_status = _price(price_raw, cur_raw)

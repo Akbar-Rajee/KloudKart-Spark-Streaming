@@ -23,6 +23,8 @@ Design rules
 from pyspark.sql import Column, DataFrame, Window
 from pyspark.sql import functions as F
 
+from .rules import ALLOWED_CATEGORIES, MAX_QUANTITY, MAX_UNIT_PRICE_GHS, NUL
+
 FEED_COLUMNS = ["event_id", "event_time", "session_id", "customer_id", "product_id",
                 "category", "event_type", "quantity", "unit_price", "currency",
                 "device", "city"]
@@ -42,6 +44,8 @@ CATEGORIES = {
     "fashion": "Fashion",
     "groceries": "Groceries",
 }
+if set(CATEGORIES.values()) != set(ALLOWED_CATEGORIES):   # checked once, at import
+    raise ImportError("parsing.CATEGORIES and rules.ALLOWED_CATEGORIES disagree")
 
 # event_time sanity window: anything outside is treated as an invalid timestamp
 MIN_PLAUSIBLE_TS = "2020-01-01 00:00:00"
@@ -64,9 +68,12 @@ def _blank_to_null(col: Column) -> Column:
 def explode_lines(files: DataFrame) -> DataFrame:
     """files: a DataFrame read with spark.read/readStream.text(..., wholetext=True)
     that also carries source_file and landed_at. Returns one row per physical line
-    with its 1-based line number."""
+    with its 1-based line number, and file_complete: whether the file ends with a
+    newline. csv.writer ends every row with one, so a file that does not was most
+    likely read while still being copied (data finding F6): the job logs it."""
     return (files
             .select("source_file", "landed_at",
+                    F.col("value").endswith("\n").alias("file_complete"),
                     F.posexplode(F.split(F.col("value"), r"\r?\n")).alias("pos", "raw_line"))
             .withColumn("line_no", F.col("pos") + 1)
             .drop("pos")
@@ -137,24 +144,29 @@ def parse_events(classified: DataFrame) -> DataFrame:
     p = F.trim(raw["unit_price"])
     p_num = F.when(p.rlike(r"^[0-9]+(\.[0-9]{1,2})?$"), p.try_cast("decimal(14,2)"))
     cur = F.upper(F.trim(raw["currency"]))
+    p_ghs = F.when(cur == "GHP", (p_num / 100).cast("decimal(14,2)")).otherwise(p_num)
     price_status = (F.when(p.isNull() | F.lower(p).isin("n/a", "null"), "missing")
                     .when(p_num.isNull(), "corrupt_text")
                     .when(cur.isNull() | ~cur.isin("GHS", "GHP"), "unknown_currency")
+                    # kept, price unknown: a damaged side field (rules.MAX_UNIT_PRICE_GHS)
+                    .when(p_ghs > F.lit(MAX_UNIT_PRICE_GHS), "implausible_price")
                     .when(cur == "GHP", "pesewas_converted")
                     .otherwise("ok"))
-    price_ghs = (F.when(price_status == "pesewas_converted", (p_num / 100).cast("decimal(14,2)"))
-                 .when(price_status == "ok", p_num))
+    price_ghs = F.when(price_status.isin("pesewas_converted", "ok"), p_ghs)
 
     pid_txt = F.trim(raw["product_id"])
     product_id = F.when(pid_txt.rlike(r"^[0-9]{1,9}$"), pid_txt.cast("int"))
 
     quarantine_reason = (
-        F.when(F.col("n_tokens") < F.col("expected_tokens"), "truncated_row")
+        # first: PostgreSQL text cannot hold NUL, so no part of such a line is stored as is
+        F.when(F.col("raw_line").contains(NUL), "contains_nul")
+        .when(F.col("n_tokens") < F.col("expected_tokens"), "truncated_row")
         .when(~F.coalesce(F.trim(raw["event_id"]).rlike(r"^e-[0-9a-f]{13}$"), F.lit(False)), "invalid_event_id")
         .when(ts.isNull(), "invalid_event_time")
         .when(~plausible, "implausible_event_time")
         .when(etype.isNull(), "unknown_event_type")
-        .when(qty.isNull() | (qty < 1), "invalid_quantity"))
+        .when(qty.isNull() | (qty < 1), "invalid_quantity")
+        .when(qty > MAX_QUANTITY, "implausible_quantity"))
 
     return d.select(
         "source_file", "landed_at", "line_no", "raw_line", "n_tokens", "expected_tokens",

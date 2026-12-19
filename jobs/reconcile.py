@@ -30,7 +30,11 @@ Checks
 loaded from them; C5, C7 and C8 still cover the whole table. Use it for the daily
 sign-off and after an incident: the full check grows with the archive.
 
-Exit code 0 = all checks pass.
+Safe to run while the job is live: a file the job archives during the run is
+followed to the archive, and only files the job has read are judged (without --all).
+
+Exit code 0 = all checks pass, 1 = a check failed, 2 = could not check (database
+unreachable, folder unreadable): not a verdict on the data, run it again.
 """
 import argparse
 import csv
@@ -59,14 +63,31 @@ def names_in(folder):
         return {}
 
 
+def archive_dir(args):
+    return Path(args.archive, args.landing.lstrip("/"))
+
+
+def current(f):
+    """The file's path now: the job may have archived it since it was listed."""
+    if f.exists():
+        return f
+    moved = archive_dir(args) / f.name
+    return moved if moved.exists() else f      # neither: the read raises, as it should
+
+
 def event_files(args):
     """Every delivered file: those still in landing/ plus those the job archived.
     With CLEAN_SOURCE=archive, Spark moves a file to <archive>/<full landing path>/
     once its batch has committed, and the newest file stays in landing/ until a
-    later batch. A name in both places (a crash between copy and delete) counts once."""
-    archived = names_in(Path(args.archive, args.landing.lstrip("/")))
+    later batch. A name in both places (a crash between copy and delete) counts once.
+    landing/ is listed FIRST: a file moved between the two listings then shows in
+    the archive listing, instead of in neither."""
     landing = names_in(args.landing)
-    ARCHIVE_STATE.update(archived=set(archived), in_both=sorted(set(archived) & set(landing)))
+    archived = names_in(archive_dir(args))
+    # in both = a crash between copy and delete; re-checked so a move during the
+    # listing (copy done, delete just happened) is not reported
+    in_both = sorted(n for n in set(archived) & set(landing) if landing[n].exists())
+    ARCHIVE_STATE.update(archived=set(archived), in_both=in_both)
     found = {**archived, **landing}
     if args.day:
         # only that day's archived files are touched: the job archives a file only after
@@ -76,7 +97,8 @@ def event_files(args):
     # the landing time is the file time (archiving is a rename, so it keeps it). Each
     # stat over the Windows bind mount costs ~3 ms, so it is read once and reused
     # (file names are no help: the shop names files by its own local clock)
-    LANDED.update({n: datetime.fromtimestamp(f.stat().st_mtime, tz=timezone.utc) for n, f in found.items()})
+    LANDED.update({n: datetime.fromtimestamp(current(f).stat().st_mtime, tz=timezone.utc)
+                   for n, f in found.items()})
     if args.day:
         found = {n: f for n, f in found.items() if LANDED[n].date().isoformat() == args.day}
     return [found[n] for n in sorted(found)]
@@ -126,13 +148,22 @@ CATS = {"phones and accessories": "Phones and Accessories", "appliances": "Appli
         "fashion": "Fashion", "groceries": "Groceries"}
 MIN_TS = datetime(2020, 1, 1, tzinfo=timezone.utc)
 
-conn = psycopg.connect(host=os.environ["PGHOST"], port=os.environ["PGPORT"],
-                       dbname=os.environ["PGDATABASE"], user=os.environ["PGUSER"],
-                       password=os.environ["PGPASSWORD"])
+# limits the job applies (jobs/common/rules.py); repeated here on purpose, as every rule is
+MAX_QUANTITY = 10_000
+MAX_UNIT_PRICE_GHS = Decimal(1_000_000)
+
+try:
+    conn = psycopg.connect(host=os.environ["PGHOST"], port=os.environ["PGPORT"],
+                           dbname=os.environ["PGDATABASE"], user=os.environ["PGUSER"],
+                           password=os.environ["PGPASSWORD"], connect_timeout=10)
+except psycopg.OperationalError as e:
+    print(f"RECONCILIATION COULD NOT RUN: database unreachable ({type(e).__name__})", file=sys.stderr)
+    sys.exit(2)
 if args.day:
     with conn.cursor() as c:
+        # a range on landed_at (not a cast of it), so the BRIN index (sql/007) is used
         c.execute("SELECT source_file FROM kloudkart.file_manifest "
-                  "WHERE (landed_at AT TIME ZONE 'UTC')::date = %s::date", (args.day,))
+                  "WHERE landed_at >= %s::date AND landed_at < %s::date + 1", (args.day, args.day))
         DAY_NAMES.update(r[0] for r in c.fetchall())
     conn.commit()
 
@@ -200,14 +231,16 @@ def parse_ts(s):
 
 def price(p, cur_):
     p, c = (p or "").strip(), (cur_ or "").strip().upper()
-    if not re.fullmatch(r"\d+(\.\d{1,2})?", p) or c not in ("GHS", "GHP"):
+    if not re.fullmatch(r"\d+(\.\d{1,2})?", p) or Decimal(p) >= 10 ** 12 or c not in ("GHS", "GHP"):
         return None
     v = Decimal(p)
-    return (v / 100).quantize(Decimal("0.01")) if c == "GHP" else v
+    v = (v / 100).quantize(Decimal("0.01")) if c == "GHP" else v
+    return None if v > MAX_UNIT_PRICE_GHS else v   # implausible price: kept, value unknown
 
 
 def count_fields(line):
-    return len(next(csv.reader([line])))
+    # csv.reader refuses a NUL character; removing it does not change the field count
+    return len(next(csv.reader([line.replace("\x00", "")])))
 
 
 TOPIC_WIDTH_FLOOR = 12   # the published header's columns; the queue carries no header line
@@ -235,8 +268,9 @@ def sources():
             continue
         landed = LANDED[f.name]
         # physical line numbers (1-based, split on \r?\n only), the documented lineage rule
-        yield f.name, [(i, ln, landed) for i, ln in
-                       enumerate(re.split(r"\r?\n", f.read_bytes().decode("utf-8")), 1) if ln != ""], 0
+        # bad UTF-8 is replaced, as Spark's text reader does, so the line hashes agree
+        text = current(f).read_bytes().decode("utf-8", errors="replace")
+        yield f.name, [(i, ln, landed) for i, ln in enumerate(re.split(r"\r?\n", text), 1) if ln != ""], 0
 
 
 expected = {}            # event_id -> (sort key, record)
@@ -253,8 +287,11 @@ for name, numbered, width_floor in sources():
     files_on_disk[name] = len(data)
     messages_read += len(numbered)
     for line_no, ln, landed in data:
-        r = next(csv.reader([ln]))
         h = hashlib.sha256(ln.encode("utf-8")).hexdigest()
+        if "\x00" in ln:          # first rule; and csv.reader refuses a line containing NUL
+            quarantine.setdefault(h, "contains_nul")
+            continue
+        r = next(csv.reader([ln]))
         reason = None
         if len(r) < width:
             reason = "truncated_row"
@@ -272,6 +309,8 @@ for name, numbered, width_floor in sources():
                 reason = "unknown_event_type"
             elif not re.fullmatch(r"-?\d+", qty) or int(qty) < 1:
                 reason = "invalid_quantity"
+            elif int(qty) > MAX_QUANTITY:
+                reason = "implausible_quantity"
         if reason is None:
             pid = r[4].strip()
             pid = int(pid) if re.fullmatch(r"\d{1,9}", pid) else None
@@ -311,8 +350,11 @@ if args.day:
     # (by file first, then by id only for what is left: one id list of a whole day is slow)
     # a join with the list (not "= ANY"): PostgreSQL then hashes it instead of testing
     # every row against every name (16 s against 8 s for one day of 740 files)
+    # a row from a file of that day was loaded after the file landed, so the bound on
+    # ingested_at is always true for it, and lets the BRIN index skip earlier days
     cur.execute("SELECT e.event_id, e.source_file, e.line_no FROM shopper_events e "
-                "JOIN unnest(%s::text[]) f(name) ON f.name = e.source_file", (DAY_FILES,))
+                "JOIN unnest(%s::text[]) f(name) ON f.name = e.source_file "
+                "WHERE e.ingested_at >= %s::date - interval '1 hour'", (DAY_FILES, args.day))
     db_src = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
     rest = [k for k in EXPECTED_IDS if k not in db_src]
     if rest:
@@ -363,7 +405,8 @@ if earlier:
 exp_c = Counter((r["day"], r["category"], r["event_type"]) for _, r in expected.values())
 # with --day, both sides cover the events loaded FROM that day's files (C1 has
 # already proven those are exactly the expected ones, so no id list is needed)
-ID_SCOPE, ID_ARGS = (("JOIN unnest(%s::text[]) f(name) ON f.name = shopper_events.source_file", (DAY_FILES,))
+ID_SCOPE, ID_ARGS = (("JOIN unnest(%s::text[]) f(name) ON f.name = shopper_events.source_file "
+                       "AND shopper_events.ingested_at >= %s::date - interval '1 hour'", (DAY_FILES, args.day))
                       if args.day else ("", ()))
 cur.execute(f"""SELECT (event_time AT TIME ZONE 'UTC')::date::text, category, event_type, count(*)
                 FROM shopper_events {ID_SCOPE} GROUP BY 1,2,3""", ID_ARGS)

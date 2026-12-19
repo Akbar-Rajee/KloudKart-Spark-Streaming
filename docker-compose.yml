@@ -162,6 +162,13 @@ services:
       - ./jobs:/opt/kloudkart/jobs:ro
       - ./logs:/opt/kloudkart/logs
     command: ["python3", "-u", "/opt/kloudkart/jobs/freshness_monitor.py"]
+    # healthy while it keeps checking: its log is written every check (added 2026-12-18)
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/opt/kloudkart/logs/freshness_monitor.log') > 60)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   # Added (Stage 9 improvement): the checkout-drop watch. Emails the promotion
   # owner when a category's carts stop turning into purchases. One small query a
@@ -189,6 +196,13 @@ services:
       - ./jobs:/opt/kloudkart/jobs:ro
       - ./logs:/opt/kloudkart/logs
     command: ["python3", "-u", "/opt/kloudkart/jobs/checkout_watch.py"]
+    # healthy while it keeps checking: its log is written every check (added 2026-12-18)
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/opt/kloudkart/logs/checkout_watch.log') > 180)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
 volumes:
   pgdata:

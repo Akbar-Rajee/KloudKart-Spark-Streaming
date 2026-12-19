@@ -39,7 +39,7 @@ Run every command from the repo root.
    ```
 3. Create the schema, the product catalogue and the views (all idempotent). A fresh install starts on scoreboard v1; `sql/005_cutover_to_v2.sql` is not part of set-up, it is the Drill 2 switch-over (`docs/operations/runbook.md` §6):
    ```powershell
-   Get-Content sql\001_schema.sql, sql\002_seed_catalogue.sql, sql\003_views.sql, sql\004_scoreboard_v2.sql, sql\006_checkout_watch.sql | docker compose exec -T db psql -U kloudkart -d kloudkart -v ON_ERROR_STOP=1
+   Get-Content sql\001_schema.sql, sql\002_seed_catalogue.sql, sql\003_views.sql, sql\004_scoreboard_v2.sql, sql\006_checkout_watch.sql, sql\007_hardening.sql | docker compose exec -T db psql -U kloudkart -d kloudkart -v ON_ERROR_STOP=1
    ```
 4. Check the runtime is wired correctly (Spark, JDBC, psycopg, mounts):
    ```powershell
@@ -87,6 +87,15 @@ The six major decisions, one line each: `docs/decisions/README.md`.
 | One improvement beyond the brief | checkout-drop warning: `docs/reports/improvement_checkout_watch.md`, `jobs/checkout_watch.py`, `sql/006_checkout_watch.sql`, `evidence/stage9/` |
 | Stretch: queue swap ADR | `docs/decisions/ADR-006-queue-swap.md`, `jobs/common/kafka_source.py`, `evidence/stage10/SUMMARY.md` |
 
+## Tests
+```powershell
+python -m unittest discover -s tests -v                       # 15 unit tests: rules, parsing, restart policy (no containers)
+docker compose cp tests/spark_parity_check.py spark:/tmp/spark_parity_check.py
+docker compose exec -T spark spark-submit /tmp/spark_parity_check.py 300   # Spark and Python parsers agree, line for line
+bash tests/run_db_integration.sh                               # the writer on a scratch database (Git Bash)
+```
+Results of 2026-12-19: 15/15; parity 0 differences on 27,919 lines; integration 8/8 (`evidence/stage8/hardening_2026-12-19/`).
+
 ## Repository layout
 ```
 .
@@ -116,9 +125,10 @@ The six major decisions, one line each: `docs/decisions/README.md`.
 │   ├── profile_feed.py           Stage 1 batch profiler
 │   ├── smoke_test.py             runtime wiring check
 │   ├── ops.sh                    start / stop / kill / status / logs
-│   └── common/                   parsing.py (Spark), pyparse.py (plain Python), pg_sink.py (the writer), kafka_source.py (the queue)
+│   └── common/                   parsing.py (Spark), pyparse.py (plain Python), rules.py (limits, restart policy), pg_sink.py (the writer), kafka_source.py (the queue)
 ├── spark/Dockerfile              Spark image (base pinned by digest)
-├── sql/                          001–006 schema, views and the checkout watch; rebuild, snapshot and switch scripts
+├── sql/                          001–007 schema, views, checkout watch, hardening; rebuild, snapshot and switch scripts
+├── tests/                        unit tests (host), Spark-vs-Python parity check and database integration test (containers)
 └── tools/                        host-side helpers: feed replay, load test, topic dump, generator-log check, impact estimate
 ```
 Not in Git, created at run time: `.env`, `landing/` (the feed; loaded files move to `landing/_archive/`), `checkpoints/` (Spark's progress), `logs/`.

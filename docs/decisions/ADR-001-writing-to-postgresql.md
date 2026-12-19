@@ -20,7 +20,7 @@ Inside `foreachBatch`, the driver collects the parsed batch and writes it throug
 
 Supporting choices:
 - **Connection reused** across batches, `statement_timeout = 60 s` (a stuck database fails loudly), up to 5 retries with backoff on transient errors (connection loss, deadlock, serialization). This is safe because a failed transaction leaves nothing behind.
-- **Crash = restart from checkpoint.** A supervisor loop restarts the query (max 20 restarts in 10 min), so a database blip does not need a human.
+- **Crash = restart from checkpoint.** A supervisor loop restarts the query with back-off (5-60 s) and gives up after 6 failures in a row with no batch committed, or 10 in 10 minutes (changed 18 December from 20 in 10 minutes; `jobs/common/rules.py`), so a database blip does not need a human and a failure that repeats ends with its reason.
 - **Logs and status in `logs/`, not in `checkpoints/`** (one mount added to the provided `docker-compose.yml`), so deleting a checkpoint during an incident never deletes the evidence.
 - Credentials only from environment variables injected from the git-ignored `.env`.
 

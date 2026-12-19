@@ -1,0 +1,21 @@
+test_implausible_price_keeps_the_event_with_price_unknown (test_pyparse.PriceRulesTest.test_implausible_price_keeps_the_event_with_price_unknown) ... ok
+test_pesewas_are_judged_after_conversion (test_pyparse.PriceRulesTest.test_pesewas_are_judged_after_conversion) ... ok
+test_price_at_the_limit_is_kept (test_pyparse.PriceRulesTest.test_price_at_the_limit_is_kept) ... ok
+test_price_too_long_for_the_column_is_corrupt_text_even_with_a_bad_currency (test_pyparse.PriceRulesTest.test_price_too_long_for_the_column_is_corrupt_text_even_with_a_bad_currency) ... ok
+test_a_normal_line_is_an_event (test_pyparse.QuarantineRulesTest.test_a_normal_line_is_an_event) ... ok
+test_huge_quantity_is_quarantined (test_pyparse.QuarantineRulesTest.test_huge_quantity_is_quarantined) ... ok
+test_nul_line_is_quarantined_with_a_storable_copy (test_pyparse.QuarantineRulesTest.test_nul_line_is_quarantined_with_a_storable_copy) ... ok
+test_quantity_at_the_limit_is_kept (test_pyparse.QuarantineRulesTest.test_quantity_at_the_limit_is_kept) ... ok
+test_rules_are_applied_in_order (test_pyparse.QuarantineRulesTest.test_rules_are_applied_in_order) ... ok
+test_a_batch_that_always_fails_ends_the_job (test_rules.RestartPolicyTest.test_a_batch_that_always_fails_ends_the_job)
+The old rule (20 restarts in 600 s) could never be reached with its own ... ok
+test_back_off_grows_and_is_capped (test_rules.RestartPolicyTest.test_back_off_grows_and_is_capped) ... ok
+test_flapping_with_progress_still_gives_up (test_rules.RestartPolicyTest.test_flapping_with_progress_still_gives_up) ... ok
+test_progress_between_failures_resets_the_count (test_rules.RestartPolicyTest.test_progress_between_failures_resets_the_count) ... ok
+test_window_forgets_old_failures (test_rules.RestartPolicyTest.test_window_forgets_old_failures) ... ok
+test_nul_is_replaced_and_nothing_else_changes (test_rules.StorageTest.test_nul_is_replaced_and_nothing_else_changes) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.051s
+
+OK

@@ -1,0 +1,258 @@
+### reconcile.py --all
+RECONCILIATION PASS
+{
+  "checked_at": "2026-12-19T00:31:51.518431+00:00",
+  "source": "folder /opt/kloudkart/landing and its archive",
+  "mode": "all files on disk",
+  "unread_files_excluded": 0,
+  "files_on_disk": 1100,
+  "data_lines_on_disk": 120466,
+  "expected_events": 77361,
+  "expected_quarantine": 1011,
+  "checks": {
+    "C1_events_exact": {
+      "pass": true,
+      "expected": 77361,
+      "in_db": 77361,
+      "missing": 0,
+      "unexpected": 0,
+      "first_delivered_on_another_day": 0,
+      "missing_sample": [],
+      "wrong_source_line": 0,
+      "wrong_source_line_sample": []
+    },
+    "C2_quarantine_exact": {
+      "pass": true,
+      "expected": 1011,
+      "in_db": 1011,
+      "by_reason": {
+        "invalid_quantity": 515,
+        "truncated_row": 253,
+        "invalid_event_time": 243
+      }
+    },
+    "C3_counts_by_day_category_type": {
+      "pass": true,
+      "cells": 22,
+      "differences": {}
+    },
+    "C4_purchases_per_day": {
+      "pass": true,
+      "per_day": {
+        "2026-12-16": {
+          "purchases": 5,
+          "value_ghs": "819.57"
+        },
+        "2026-12-17": {
+          "purchases": 2362,
+          "value_ghs": "5368957.74"
+        }
+      },
+      "differences": {}
+    },
+    "C5_scoreboard_equals_raw": {
+      "pass": true,
+      "scoreboard": "v2",
+      "mismatched_cells": 0,
+      "scoreboard_events": 77361,
+      "raw_events": 77361,
+      "scoreboard_purchases": 2367
+    },
+    "C6_files_read_whole": {
+      "pass": true,
+      "note": null,
+      "files_in_manifest": 1100,
+      "partially_read": {},
+      "not_yet_read": 0,
+      "not_yet_read_sample": []
+    },
+    "C7_batch_log_adds_up": {
+      "pass": true,
+      "batches": 356,
+      "sum_inserted": 77361,
+      "rows_in_table": 77361,
+      "sum_valid": 193788,
+      "sum_duplicates": 116427
+    },
+    "C8_archive_safe": {
+      "pass": true,
+      "archive": "/opt/kloudkart/landing/_archive/opt/kloudkart/landing",
+      "files_archived": 1099,
+      "archived_but_not_loaded": 0,
+      "archived_but_not_loaded_sample": [],
+      "in_landing_and_archive": []
+    }
+  },
+  "seconds": 16.9,
+  "all_pass": true
+}
+exit code: 0
+### reconcile.py --day 2026-12-18
+{
+  "checked_at": "2026-12-19T00:31:54.398873+00:00",
+  "source": "folder /opt/kloudkart/landing and its archive",
+  "mode": "files the job has read, landed on 2026-12-18 only",
+  "unread_files_excluded": 0,
+  "files_on_disk": 60,
+  "data_lines_on_disk": 9756,
+  "expected_events": 9625,
+  "expected_quarantine": 96,
+  "checks": {
+    "C1_events_exact": {
+      "pass": true,
+      "expected": 9625,
+      "in_db": 9625,
+      "missing": 0,
+      "unexpected": 0,
+      "first_delivered_on_another_day": 10,
+      "missing_sample": [],
+      "wrong_source_line": 0,
+      "wrong_source_line_sample": []
+    },
+    "C2_quarantine_exact": {
+      "pass": true,
+      "expected": 96,
+      "in_db": 96,
+      "by_reason": {
+        "invalid_quantity": 38,
+        "truncated_row": 30,
+        "invalid_event_time": 28
+      }
+    },
+    "C3_counts_by_day_category_type": {
+      "pass": true,
+      "cells": 20,
+      "differences": {}
+    },
+    "C4_purchases_per_day": {
+      "pass": true,
+      "per_day": {
+        "2026-12-16": {
+          "purchases": 2,
+          "value_ghs": "124.36"
+        },
+        "2026-12-17": {
+          "purchases": 302,
+          "value_ghs": "693128.50"
+        }
+      },
+      "differences": {}
+    },
+    "C5_scoreboard_equals_raw": {
+      "pass": true,
+      "scoreboard": "v2",
+      "mismatched_cells": 0,
+      "scoreboard_events": 77361,
+      "raw_events": 77361,
+      "scoreboard_purchases": 2367
+    },
+    "C6_files_read_whole": {
+      "pass": true,
+      "note": null,
+      "files_in_manifest": 1100,
+      "partially_read": {},
+      "not_yet_read": 0,
+      "not_yet_read_sample": []
+    },
+    "C7_batch_log_adds_up": {
+      "pass": true,
+      "batches": 356,
+      "sum_inserted": 77361,
+      "rows_in_table": 77361,
+      "sum_valid": 193788,
+      "sum_duplicates": 116427
+    },
+    "C8_archive_safe": {
+      "pass": true,
+      "archive": "/opt/kloudkart/landing/_archive/opt/kloudkart/landing",
+      "files_archived": 1099,
+      "archived_but_not_loaded": 0,
+      "archived_but_not_loaded_sample": [],
+      "in_landing_and_archive": []
+    }
+  },
+  "seconds": 1.5,
+  "all_pass": true
+}
+RECONCILIATION PASS
+exit code: 0
+### reconcile.py --day 2026-12-19
+{
+  "checked_at": "2026-12-19T00:32:00.157478+00:00",
+  "source": "folder /opt/kloudkart/landing and its archive",
+  "mode": "files the job has read, landed on 2026-12-19 only",
+  "unread_files_excluded": 0,
+  "files_on_disk": 300,
+  "data_lines_on_disk": 24408,
+  "expected_events": 23906,
+  "expected_quarantine": 237,
+  "checks": {
+    "C1_events_exact": {
+      "pass": true,
+      "expected": 23906,
+      "in_db": 23906,
+      "missing": 0,
+      "unexpected": 0,
+      "first_delivered_on_another_day": 23906,
+      "missing_sample": [],
+      "wrong_source_line": 0,
+      "wrong_source_line_sample": []
+    },
+    "C2_quarantine_exact": {
+      "pass": true,
+      "expected": 237,
+      "in_db": 237,
+      "by_reason": {
+        "invalid_quantity": 104,
+        "truncated_row": 52,
+        "invalid_event_time": 81
+      }
+    },
+    "C3_counts_by_day_category_type": {
+      "pass": true,
+      "cells": 0,
+      "differences": {}
+    },
+    "C4_purchases_per_day": {
+      "pass": true,
+      "per_day": {},
+      "differences": {}
+    },
+    "C5_scoreboard_equals_raw": {
+      "pass": true,
+      "scoreboard": "v2",
+      "mismatched_cells": 0,
+      "scoreboard_events": 77361,
+      "raw_events": 77361,
+      "scoreboard_purchases": 2367
+    },
+    "C6_files_read_whole": {
+      "pass": true,
+      "note": null,
+      "files_in_manifest": 1100,
+      "partially_read": {},
+      "not_yet_read": 0,
+      "not_yet_read_sample": []
+    },
+    "C7_batch_log_adds_up": {
+      "pass": true,
+      "batches": 356,
+      "sum_inserted": 77361,
+      "rows_in_table": 77361,
+      "sum_valid": 193788,
+      "sum_duplicates": 116427
+    },
+    "C8_archive_safe": {
+      "pass": true,
+      "archive": "/opt/kloudkart/landing/_archive/opt/kloudkart/landing",
+      "files_archived": 1099,
+      "archived_but_not_loaded": 0,
+      "archived_but_not_loaded_sample": [],
+      "in_landing_and_archive": []
+    }
+  },
+  "seconds": 4.8,
+  "all_pass": true
+}
+RECONCILIATION PASS
+exit code: 0

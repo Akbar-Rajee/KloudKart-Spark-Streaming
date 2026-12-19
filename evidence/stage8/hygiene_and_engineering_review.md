@@ -51,3 +51,9 @@
 | Measuring freshness on re-read input | batch latency used the oldest file in the batch | only files new to the database count |
 | Orchestration that carries on after a failed step | Drill 2 attempt 1 | the runbook says what success looks like at each step and to stop at the first failure |
 | View rollback that could not work (a view cannot lose columns in place) | `003_views.sql` | drop and create in one transaction |
+| One bad line able to stop the whole pipeline | a NUL character or an absurd quantity reached the database, which refused the batch on every restart | the parser decides everything the database would refuse (`rules.py`, reasons `contains_nul`, `implausible_quantity`; out-of-range prices kept and flagged) |
+| Counting restarts without asking whether anything got through | the job allowed 20 restarts in its window, so a batch that fails every time was retried for many minutes before it gave up | restart policy (`rules.py`): back-off 5-60 s; give up after 6 failures in a row with no batch committed (or 10 in 10 min), with the reason in the log and exit code 1; a failure after progress starts the count again |
+| Assuming the active version cannot change mid-batch | the version was checked only at start-up | every batch re-reads `active_version` `FOR SHARE` inside its transaction; a refused batch writes nothing (exit code 3) |
+
+## Re-sweep, 19 December (after the robustness review)
+The whole sweep above was run again on the hardened code: 0 conflict markers, 0 debug prints, 0 secrets, 0 broken links, ruff `All checks passed`, every shell script (including `tests/run_db_integration.sh`) under `set -euo pipefail`, LF everywhere except the one recorded email capture (`evidence/stage5/alert_emails.txt`, kept as received). New inserts all carry `ON CONFLICT` or run in the scratch test database; new writes use temp file + rename. Results of the new tests and the live run: `hardening_2026-12-19/`.

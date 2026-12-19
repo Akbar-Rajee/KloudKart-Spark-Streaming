@@ -96,6 +96,10 @@ A data rule rather than an architecture decision, so it lives here, beside the d
 | `unknown_event_type` | Not a view, cart add or purchase |
 | `invalid_quantity` (0, −1, −2) | Corruption, not refunds: it hits views (0.45%) as often as purchases (0.32%), and a view can't be refunded |
 | `unknown_category` | Neither the catalogue nor the label gives a category |
+| `contains_nul` (added 2026-12-18) | A NUL character: PostgreSQL text cannot store it, so the batch would fail on every restart. The stored copy has it replaced; the line hash is of the original. None in the feed so far |
+| `implausible_quantity` (added 2026-12-18) | Quantity above 10,000 (the feed's maximum is 5). A data error, and it could overflow the scoreboard's purchase value. None in the feed so far |
+
+The 2026-12-18 rules come from a robustness review: anything the database would refuse must be decided by the parser, or one line stops the pipeline. Limits in `jobs/common/rules.py`; tested in `tests/` (unit tests, a Spark-vs-Python parity check and a database integration test).
 
 **Keep and flag** when the event is real but a side field is damaged, because dropping it would undercount purchases:
 
@@ -103,6 +107,7 @@ A data rule rather than an architecture decision, so it lives here, beside the d
 |---|---|
 | Price missing, or placeholder text (`GHS 240.00`, `1,240.00`) | `unit_price_ghs = NULL`, `price_status = missing / corrupt_text`; scoreboard `purchases_price_unknown` |
 | Price in pesewas (`GHp`) | Converted ÷100, `price_status = pesewas_converted` |
+| Price above GHS 1,000,000 after conversion (added 2026-12-18; the feed's maximum is 6,318.49) | `unit_price_ghs = NULL`, `price_status = implausible_price` |
 | Wrong category label | Category from the catalogue; `category_label_mismatch = true` |
 | Product id missing or not in the catalogue | Kept; `category_source = 'label'` |
 | Session missing, city suffix | NULL / suffix removed; original in lineage |

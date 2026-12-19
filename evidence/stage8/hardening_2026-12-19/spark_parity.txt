@@ -1,0 +1,6 @@
+files: 302 (300 real), lines compared: 27592
+verdicts: {'contains_nul': 1, 'event': 20488, 'implausible_event_time': 6837, 'implausible_quantity': 2, 'invalid_event_id': 1, 'invalid_event_time': 93, 'invalid_quantity': 100, 'truncated_row': 68, 'unknown_category': 1, 'unknown_event_type': 1}
+differences Spark vs Python: 0
+Python sha256 == Spark sha2 for every line: True (0 mismatches)
+file without final newline flagged, complete file not: True
+PARITY PASS
