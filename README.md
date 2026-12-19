@@ -9,13 +9,13 @@ All measured on: streaming container **2 CPU / 4 GiB**; PostgreSQL 16.16 (no CPU
 
 | Question | Answer | Evidence |
 |---|---|---|
-| Is data queryable within 30 s? | Yes in steady operation: p95 7.5 s, worst 14.8 s, 0 of 100 files over 30 s. Not during a restart (start-up ~25 s) | `docs/reports/latency_report.md` |
+| Is data queryable within 30 s? | Yes in steady operation: p95 7.5 s, worst 14.8 s, 0 of 100 files over 30 s (17 Dec, before archiving); with archiving on, p95 10.2 s over 15 min (19 Dec) and 12.4 s over 91 min on a busy laptop (18 Dec). Not during a restart: the job takes ~22-25 s to start, and files that land while it is down arrive late by the outage plus the start-up (49.8 s worst after a 27 s outage, 19 Dec; 40-70 s in the Stage 4 crash tests) | `docs/reports/latency_report.md` |
 | Can a re-upload or restart double-count? | No. A re-uploaded afternoon (3,843 rows) left raw events, purchases and the scoreboard unchanged; three kill tests and two drills reconciled exactly | `evidence/stage4/SUMMARY.md`, `evidence/stage8/SUMMARY.md` |
 | Does a stale scoreboard reach a person? | Yes: email alert fires after 2 checks over 30 s, reminds every 15 min, clears after 3 good checks; it stays silent through a normal flash sale | `docs/decisions/ADR-004-freshness-alert.md`, `evidence/stage5/` |
 | Does it survive traffic tripling? | Plain ×3: only on a quiet machine (p95 15.3 s; 34.6 s and 21 of 180 files late when the laptop was busy). ×3 during a flash sale: no (p95 29.7 s, and 42.9 s in the repeat) | `docs/reports/load_test_report.md` |
-| Is Spark justified at this volume? | **No.** A plain Python poller with the same rules and writer held p95 ≤ 10.4 s up to ×40 today's volume, using ~11% of one CPU and 32 MiB; Spark's folder listing is its bottleneck | `docs/decisions/ADR-005-is-spark-justified.md` |
+| Is Spark justified at this volume? | **No.** A plain Python poller with the same rules and writer held p95 ≤ 10.4 s up to ×80 today's volume (2,161 events/s, ~12% of one CPU, under 60 MiB) and breaks at ×160; Spark's folder listing is its bottleneck | `docs/decisions/ADR-005-is-spark-justified.md` |
 | Would a queue instead of the folder survive growth? | Yes: same job, `SOURCE=kafka`, ~60 changed lines; same rows as the folder; replay-safe; p95 7.6 s at ×40 (folder + Spark 300 s). Not adopted before the fashion sale; re-decide 2027-03-01 | `docs/decisions/ADR-006-queue-swap.md`, `evidence/stage10/SUMMARY.md` |
-| Incident drills | Drill 1 (killed mid-batch) and Drill 2 (checkpoint-breaking change shipped as a new version) both recovered with reconciliation `PASS` | `docs/operations/postmortem.md`, `evidence/stage8/SUMMARY.md` |
+| Incident drills | Drill 1 (killed mid-batch) and Drill 2 (checkpoint-breaking change shipped as a new version) both recovered with reconciliation `PASS`; a Spark-side state change was also rehearsed (19 Dec): Spark refuses it loudly, and the new-version procedure works | `docs/operations/postmortem.md`, `evidence/stage8/SUMMARY.md` |
 | Improvement: is anyone told when shoppers stop paying? | Yes: a checkout-drop warning per category to the promotion owner. 0 false alarms backtested on the real feed; fired and cleared on a recreated sale (23% → 9%); ~1 ms a check | `docs/reports/improvement_checkout_watch.md`, `evidence/stage9/` |
 
 ## Prerequisites
@@ -93,6 +93,8 @@ python -m unittest discover -s tests -v                       # 15 unit tests: r
 docker compose cp tests/spark_parity_check.py spark:/tmp/spark_parity_check.py
 docker compose exec -T spark spark-submit /tmp/spark_parity_check.py 300   # Spark and Python parsers agree, line for line
 bash tests/run_db_integration.sh                               # the writer on a scratch database (Git Bash)
+docker compose cp tests/drill2_stateful_rehearsal.py spark:/tmp/drill2_stateful_rehearsal.py
+docker compose exec -T spark spark-submit /tmp/drill2_stateful_rehearsal.py /opt/kloudkart/landing/_archive   # Drill 2 with Spark-side state, on /tmp only
 ```
 Results of 2026-12-19: 15/15; parity 0 differences on 27,919 lines; integration 8/8 (`evidence/stage8/hardening_2026-12-19/`).
 
@@ -128,7 +130,7 @@ Results of 2026-12-19: 15/15; parity 0 differences on 27,919 lines; integration 
 │   └── common/                   parsing.py (Spark), pyparse.py (plain Python), rules.py (limits, restart policy), pg_sink.py (the writer), kafka_source.py (the queue)
 ├── spark/Dockerfile              Spark image (base pinned by digest)
 ├── sql/                          001–007 schema, views, checkout watch, hardening; rebuild, snapshot and switch scripts
-├── tests/                        unit tests (host), Spark-vs-Python parity check and database integration test (containers)
+├── tests/                        unit tests (host), Spark-vs-Python parity check, database integration test and the Spark-state Drill 2 rehearsal (containers)
 └── tools/                        host-side helpers: feed replay, load test, topic dump, generator-log check, impact estimate
 ```
 Not in Git, created at run time: `.env`, `landing/` (the feed; loaded files move to `landing/_archive/`), `checkpoints/` (Spark's progress), `logs/`.
@@ -141,8 +143,8 @@ Not in Git, created at run time: `.env`, `landing/` (the feed; loaded files move
 
 ## Known limitations
 - **Folder listing grows with the day.** Spark re-lists `landing/` every trigger: 10–28 s at ~650 files. A full trading day (~28,800 files) would break the 30 s promise. **Fixed 2026-12-18:** the live job now archives each loaded file (`CLEAN_SOURCE=archive`), so the folder stays small. Tested: 91 minutes and 1,800 files at today's rate, 0 late, p95 12.4 s (`docs/reports/load_test_report.md`, long run); a kill mid-batch with archiving on reconciled exactly (`evidence/stage8/archive_switch_2026-12-18/`). A full day (~28,800 files) is still untested. Postmortem action 4.
-- **Restart costs ~25 s of freshness** (Java start and warm-up; 86-91 s before archiving, when the first listing covered the whole day's folder). The alert can fire during a restart.
-- One machine. The deciding load steps were run twice; ×10-×40 once. Spark's results varied a lot between a quiet and a busy laptop (`docs/reports/load_test_report.md`, repeat run).
+- **A restart takes ~22-25 s to start** (Java start and warm-up; 86-91 s before archiving, when the first listing covered the whole day's folder). Files that land while the job is down wait for the outage plus the start-up: 49.8 s worst after a 27 s outage on 19 December. The alert can fire during a restart.
+- One machine. The deciding load steps were run twice; ×10-×40 once; the poller's ×80 and ×160 once. Spark's results varied a lot between a quiet and a busy laptop (`docs/reports/load_test_report.md`, repeat run).
 - The alerts reach a mailbox, not a phone (postmortem action 5).
 - The freshness monitor runs on the same laptop: if the laptop or Docker Desktop is off, nothing alerts (ADR-004, limits; seen on 2026-12-17, about 21 hours down).
 - The checkout-drop warning has fired only on a recreated sale: the simulator's shoppers never change how often they buy. It flags falls of 40% or more, 9–13 min after they start (by calculation); milder falls are not flagged (`docs/reports/improvement_checkout_watch.md`).

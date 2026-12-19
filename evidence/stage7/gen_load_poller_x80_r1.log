@@ -1,0 +1,57 @@
+cohort   : Load_x80
+landing  : C:\Users\AkbarRajee\Desktop\KloudKart-Spark-Streaming\landing\load\r1\poller_x80
+duration : 15 min, paced to ~2160 events/s
+Ctrl-C to stop.
+
+  50 batches, 3718 rows, 2,159 events/s so far
+  100 batches, 7869 rows, 2,160 events/s so far
+  150 batches, 11769 rows, 2,160 events/s so far
+  200 batches, 15736 rows, 2,160 events/s so far
+  250 batches, 19461 rows, 2,160 events/s so far
+  300 batches, 23685 rows, 2,160 events/s so far
+  350 batches, 27890 rows, 2,160 events/s so far
+  400 batches, 31638 rows, 2,160 events/s so far
+  450 batches, 35485 rows, 2,160 events/s so far
+  500 batches, 39343 rows, 2,160 events/s so far
+  550 batches, 43305 rows, 2,160 events/s so far
+  600 batches, 47209 rows, 2,160 events/s so far
+  650 batches, 51143 rows, 2,160 events/s so far
+  700 batches, 55245 rows, 2,160 events/s so far
+  750 batches, 58955 rows, 2,160 events/s so far
+  800 batches, 63026 rows, 2,160 events/s so far
+  850 batches, 66938 rows, 2,160 events/s so far
+  900 batches, 70864 rows, 2,160 events/s so far
+  950 batches, 74976 rows, 2,160 events/s so far
+  1000 batches, 78885 rows, 2,160 events/s so far
+  1050 batches, 82970 rows, 2,160 events/s so far
+  1100 batches, 86917 rows, 2,160 events/s so far
+  1150 batches, 90786 rows, 2,160 events/s so far
+  1200 batches, 94980 rows, 2,160 events/s so far
+  1250 batches, 99071 rows, 2,160 events/s so far
+  1300 batches, 103091 rows, 2,160 events/s so far
+  1350 batches, 107097 rows, 2,160 events/s so far
+  1400 batches, 111445 rows, 2,160 events/s so far
+  1450 batches, 115462 rows, 2,160 events/s so far
+  1500 batches, 119570 rows, 2,160 events/s so far
+  1550 batches, 123550 rows, 2,160 events/s so far
+  1600 batches, 127680 rows, 2,160 events/s so far
+  1650 batches, 131467 rows, 2,160 events/s so far
+  1700 batches, 135666 rows, 2,160 events/s so far
+  1750 batches, 139508 rows, 2,160 events/s so far
+  1800 batches, 143466 rows, 2,160 events/s so far
+  1850 batches, 147408 rows, 2,160 events/s so far
+  1900 batches, 151421 rows, 2,160 events/s so far
+  1950 batches, 155482 rows, 2,160 events/s so far
+  2000 batches, 159395 rows, 2,160 events/s so far
+  2050 batches, 163455 rows, 2,160 events/s so far
+  2100 batches, 167327 rows, 2,160 events/s so far
+  2150 batches, 171095 rows, 2,160 events/s so far
+  2200 batches, 175325 rows, 2,160 events/s so far
+  2250 batches, 179287 rows, 2,160 events/s so far
+  2300 batches, 183247 rows, 2,160 events/s so far
+  2350 batches, 187373 rows, 2,160 events/s so far
+
+achieved 2,161 events/s against a target of 2160, over 88.6s. Well short of the target means the generator itself is the bottleneck.
+
+2400 file(s), 191461 row(s) written.
+Row counts are per file as written. What reaches your tables is your problem to account for.

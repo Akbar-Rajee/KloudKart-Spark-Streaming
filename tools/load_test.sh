@@ -33,6 +33,8 @@ spec() { case "$1" in
   x10) echo "270 400 0" ;;    # beyond: ~10x today
   x20) echo "540 600 0" ;;    # ~20x
   x40) echo "1080 1200 0" ;;  # ~40x
+  x80) echo "2160 2400 0" ;;  # ~80x: where does the poller (or the generator) break?
+  x160) echo "4320 4800 0" ;; # ~160x
   long) echo "27 1800 0" ;;    # today's rate for ~90 min: does the day's folder slow it?
   *) echo "unknown step $1" >&2; exit 2 ;; esac; }
 

@@ -19,40 +19,44 @@ Run 2026-12-17, 13:24–14:16 UTC. Raw results: `evidence/stage7/load_results.js
 - **Correctness was checked, not assumed:** at every step both designs loaded exactly the same events (time-independent columns identical) and the same quarantine counts by reason (`evidence/stage7/compare_<step>.json`, all `AGREE: true`). On the 544 live files they agree on **every column of every row** (`parity_spark_vs_poller.json`).
 
 ## Results
-**Asked vs achieved rate**: the generator hit the asked rate within 1 event/s at every step (27, 81, 176, 270, 541, 1,081 events/s), so the producer was never the bottleneck.
+**Asked vs achieved rate**: the generator hit the asked rate within 1 event/s at every step (27, 81, 176, 270, 541, 1,081 events/s), so the producer was never the bottleneck. **Loaded events/s** = lines loaded ÷ (time from the first file landing to the last file committed): when it falls below the achieved rate, the design is falling behind the feed.
 
 ### Spark Structured Streaming (the delivered design)
-| Step | Events/s | Files | p50 | p95 | Worst | Files > 30 s | Caught up | Listing p50 / max | CPU avg / max | Memory max |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| ×1 today | 27 | 60 | 5.8 s | **8.1 s** | 9.4 s | **0** | 9 s | 1.0 / 2.8 s | 71% / 187% | 1.4 GiB |
-| ×3 | 81 | 180 | 9.1 s | **15.3 s** | 20.1 s | **0** | 13 s | 3.0 / 8.2 s | 103% / 204% | 1.3 GiB |
-| ×3 + flash | 176 | 180 | 9.9 s | **29.7 s** | 34.9 s | **9 (5%)** | 35 s | 2.7 / 13.0 s | 101% / 198% | 1.3 GiB |
-| ×10 | 270 | 400 | 73.4 s | 108 s | 114 s | 372 (93%) | 85 s | 20.2 / 41.5 s | 94% / 221% | 1.2 GiB |
-| ×20 | 541 | 600 | 106 s | 151 s | 156 s | 585 (98%) | 140 s | 39.4 / 51.9 s | 103% / 224% | 1.4 GiB |
-| ×40 | 1,081 | 1,200 | 276 s | 300 s | 305 s | 1,182 (99%) | 277 s | 34.9 / 112 s | 86% / 223% | 1.4 GiB |
+| Step | Asked / achieved events/s | Loaded events/s | Files | p50 | p95 | Worst | Files > 30 s | Caught up | Listing p50 / max | CPU avg / max | Memory max |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| ×1 today | 27 / 27 | 26 | 60 | 5.8 s | **8.1 s** | 9.4 s | **0** | 9 s | 1.0 / 2.8 s | 71% / 187% | 1.4 GiB |
+| ×3 | 80 / 81 | 76 | 180 | 9.1 s | **15.3 s** | 20.1 s | **0** | 13 s | 3.0 / 8.2 s | 103% / 204% | 1.3 GiB |
+| ×3 + flash | 175 / 176 | 148 | 180 | 9.9 s | **29.7 s** | 34.9 s | **9 (5%)** | 35 s | 2.7 / 13.0 s | 101% / 198% | 1.3 GiB |
+| ×10 | 270 / 270 | 159 | 400 | 73.4 s | 108 s | 114 s | 372 (93%) | 85 s | 20.2 / 41.5 s | 94% / 221% | 1.2 GiB |
+| ×20 | 540 / 541 | 216 | 600 | 106 s | 151 s | 156 s | 585 (98%) | 140 s | 39.4 / 51.9 s | 103% / 224% | 1.4 GiB |
+| ×40 | 1,080 / 1,081 | 266 | 1,200 | 276 s | 300 s | 305 s | 1,182 (99%) | 277 s | 34.9 / 112 s | 86% / 223% | 1.4 GiB |
 
 ### Plain-Python poller (`jobs/poller.py`: same parsing rules, same database writer, no Spark)
-| Step | Events/s | Files | p50 | p95 | Worst | Files > 30 s | Caught up | Listing p50 / max | CPU avg / max | Memory max |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| ×1 today | 27 | 60 | 3.6 s | **5.9 s** | 6.1 s | **0** | 4 s | 0.02 / 0.3 s | 0.6% / 4% | 27 MiB |
-| ×3 | 81 | 180 | 3.8 s | **6.1 s** | 7.2 s | **0** | 7 s | 0.03 / 0.4 s | 0.9% / 6% | 27 MiB |
-| ×3 + flash | 176 | 180 | 3.9 s | **6.1 s** | 7.1 s | **0** | 6 s | 0.04 / 0.8 s | 1.5% / 10% | 28 MiB |
-| ×10 | 270 | 400 | 4.5 s | **6.7 s** | 7.2 s | **0** | 7 s | 0.1 / 0.6 s | 2.7% / 14% | 28 MiB |
-| ×20 | 541 | 600 | 5.8 s | **8.6 s** | 10.7 s | **0** | 7 s | 0.2 / 1.4 s | 6.3% / 19% | 29 MiB |
-| ×40 | 1,081 | 1,200 | 7.9 s | **10.4 s** | 11.3 s | **0** | 9 s | 0.6 / 2.3 s | 11.1% / 24% | 32 MiB |
+| Step | Asked / achieved events/s | Loaded events/s | Files | p50 | p95 | Worst | Files > 30 s | Caught up | Listing p50 / max | CPU avg / max | Memory max |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| ×1 today | 27 / 27 | 27 | 60 | 3.6 s | **5.9 s** | 6.1 s | **0** | 4 s | 0.02 / 0.3 s | 0.6% / 4% | 27 MiB |
+| ×3 | 80 / 81 | 79 | 180 | 3.8 s | **6.1 s** | 7.2 s | **0** | 7 s | 0.03 / 0.4 s | 0.9% / 6% | 27 MiB |
+| ×3 + flash | 175 / 176 | 174 | 180 | 3.9 s | **6.1 s** | 7.1 s | **0** | 6 s | 0.04 / 0.8 s | 1.5% / 10% | 28 MiB |
+| ×10 | 270 / 270 | 261 | 400 | 4.5 s | **6.7 s** | 7.2 s | **0** | 7 s | 0.1 / 0.6 s | 2.7% / 14% | 28 MiB |
+| ×20 | 540 / 541 | 519 | 600 | 5.8 s | **8.6 s** | 10.7 s | **0** | 7 s | 0.2 / 1.4 s | 6.3% / 19% | 29 MiB |
+| ×40 | 1,080 / 1,081 | 1,020 | 1,200 | 7.9 s | **10.4 s** | 11.3 s | **0** | 9 s | 0.6 / 2.3 s | 11.1% / 24% | 32 MiB |
+| ×80 (19 Dec) | 2,160 / 2,161 | 2,024 | 2,400 | 7.4 s | **9.9 s** | 11.6 s | **0** | 7 s | 0.4 / 0.7 s | 12.2% / 40% | 59 MiB |
+| ×160 (19 Dec) | 4,320 / 4,320 | **1,669** | 4,800 | 104 s | 145 s | 149 s | 4,390 (91%) | 143 s | 5.3 / 11.9 s | 15.5% / 76% | 87 MiB |
+
+×80 and ×160 were run on 19 December to find where the poller breaks (`evidence/stage7/run_poller_x80_x160.log`; every row accounted for: ×160 inserted 377,675 + 3,845 duplicates refused + 4,023 quarantined = 385,543 rows written). The generator delivered the asked rate both times, so the break at ×160 is the poller's, not the producer's.
 
 Database container, both designs: average 2–17% CPU, peaks of 60–143% during the largest batches. **The database was never the bottleneck.**
 
 ## What the numbers say
 1. **Today and ×3, on a quiet machine: both designs keep the 30-second promise.** Spark p95 8.1 → 15.3 s; poller 5.9 → 6.1 s. On a busy machine Spark does not hold ×3 (repeat run below).
 2. **"Survives tripling"**: Spark survives plain ×3 only on a quiet machine, and **not ×3 during a flash sale** in either run (p95 29.7 s and 42.9 s). The poller does both at p95 6.1-6.4 s in both runs.
-3. **Beyond**: Spark falls behind from ×10 and never catches up while the feed runs (p95 108 → 300 s). The poller stays under 11 s up to **×40 (1,081 events/s)** using about a tenth of one CPU.
+3. **Beyond**: Spark falls behind from ×10 and never catches up while the feed runs (p95 108 → 300 s). The poller stays under 12 s up to **×80 (2,161 events/s, p95 9.9 s)** and **breaks at ×160**: asked 4,320 events/s, it loaded 1,669/s and p95 rose to 145 s. Its CPU stayed low (15 % of one core on average), so the limit is not computing: it is waiting on reading 53 files a second from the Windows folder mount and on writing them (the database peaked at 112 %). These two were not separated further. **Measured ceiling on this box: between 2,024 and 4,320 events/s, about 75-160 × today.**
 4. **Why Spark falls behind: listing, not computing.** Each trigger, Spark's file source re-lists the whole folder and checks every file it has ever seen. That step (`latestOffset`) grew from 1 s to **112 s** as the folder grew to 1,200 files, while CPU stayed at about half of what the container has. The disk is not the cause: plain Python lists *and* stats a 540-file folder in **0.6 s**; Spark took **~10 s** for the same folder (`evidence/stage7`, Stage 6 measurement). Big triggers also make huge batches (×40: 4 batches for 1,200 files), so a file can wait for a whole slow cycle.
 5. **Why the poller does not**: it lists names only (milliseconds), reads details only for files it has not seen, and its "checkpoint" is the database's file manifest, so there is nothing else to scan.
 6. **Footprint**: Spark holds ~1.3–1.4 GiB and a busy CPU even at today's volume; the poller uses ~30 MiB and ~1% CPU.
 
 ## Caveats (what this does not show)
-- One machine. Today, ×3 and ×3 flash were run twice (repeat below); ×10 to ×40 once. The repeat showed Spark's run-to-run spread is large when the laptop is busy, so single Spark figures are best-case figures from a quiet machine. Small differences (e.g. 5.9 vs 6.1 s) are not meaningful.
+- One machine. Today, ×3 and ×3 flash were run twice (repeat below); ×10 to ×40 once; ×80 and ×160 once, poller only (Spark already fails from ×10). The repeat showed Spark's run-to-run spread is large when the laptop is busy, so single Spark figures are best-case figures from a quiet machine. Small differences (e.g. 5.9 vs 6.1 s) are not meaningful.
 - Steps last 2–3 minutes; a full day (~28,800 files at today's rate) was not run. Spark's listing grows with the folder, so a long day is worse than these steps, unless processed files are moved out (tested below).
 - The folder is a Windows bind mount, slower per file than a Linux disk. Both designs used the same folder.
 - The poller ran inside the Spark container (same 2 CPU / 4 GiB limit), so it had no advantage in hardware.
@@ -112,4 +116,4 @@ The question left open above: Spark without archiving slows as the day's folder 
 - It does not change the load results: at ×3 flash and above, archiving does not save Spark (table above).
 
 ## Conclusion
-On this machine and this feed, **the plain-Python poller meets the 30-second promise up to ×40 today's volume (p95 10.4 s) with ~1/10 of one CPU and ~30 MiB**, loading exactly the same data. **Spark meets it up to ×3 on a quiet machine (not on a busy one), misses it in a ×3 flash sale, and fails beyond**, held back by its file-source listing, not by computing power, and archiving does not change that under load. At today's rate, archiving does keep Spark under 30 s over a long stretch (91 minutes, 1,800 files, 0 late; section above). The decision this feeds is `docs/decisions/ADR-005-is-spark-justified.md`.
+On this machine and this feed, **the plain-Python poller meets the 30-second promise up to ×80 today's volume (p95 9.9 s at 2,161 events/s) with ~1/8 of one CPU and under 60 MiB**, loading exactly the same data, and breaks at ×160. **Spark meets it up to ×3 on a quiet machine (not on a busy one), misses it in a ×3 flash sale, and fails beyond**, held back by its file-source listing, not by computing power, and archiving does not change that under load. At today's rate, archiving does keep Spark under 30 s over a long stretch (91 minutes, 1,800 files, 0 late; section above). The decision this feeds is `docs/decisions/ADR-005-is-spark-justified.md`.

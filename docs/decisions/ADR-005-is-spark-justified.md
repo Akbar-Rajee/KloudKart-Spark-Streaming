@@ -27,6 +27,8 @@ Figures in brackets: the repeat on 18 December with other apps busy on the lapto
 | **×3 + flash sale (176/s)** | **29.7 s (42.9 s)** | **5% (21%)** | **6.1 s (6.4 s)** | **0%** |
 | ×10 (270/s) | 108 s (55.7 s with archive) | 93% (76%) | 6.7 s | 0% |
 | ×40 (1,081/s) | 300 s (296.5 s with archive) | 99% (97%) | 10.4 s | 0% |
+| ×80 (2,161/s) | not run | | 9.9 s | 0% |
+| ×160 (4,320/s asked) | not run | | **145 s** | **91%** |
 
 | Footprint at today's volume | Spark | Poller |
 |---|---:|---:|
@@ -45,12 +47,12 @@ Both designs loaded **exactly the same rows** at every step (`compare_<step>.jso
 | **A. Keep Spark as built** | Proven in Stages 4–6 (kill tests, alert, runbook); meets 30 s today early in the day, slowing to ~30 s as the day's folder grows | Misses 30 s in a ×3 flash sale (the rubric's "survives tripling"); 1.4 GiB and a busy CPU for 27 events/s; checkpoint must be kept in step with the database | Acceptable **today only** |
 | **B. Spark + `cleanSource=archive`** | Small change; stops the folder growing; at today's rate held 30 s for 91 min / 1,800 files (p95 12.4 s, 0 late) | Still fails from ×10; moves every file twice over a slow mount; the reconciler and a new version must read the archive too | **Done (18 Dec)** while Spark stays: it fixes the long-day slowdown at today's volume, not growth |
 | **C. Bigger machine for Spark** | No code change | The bottleneck is listing, not CPU (CPU ~50% used): money for no gain | Rejected |
-| **D. Plain-Python poller** (`jobs/poller.py`) | Holds to ×40 at p95 ≤ 10.4 s; ~1/50 of the memory; no checkpoint to drift (the database is the checkpoint); same writer and duplicate guards, so the same proofs apply to the data | Built today; the crash, alert and runbook drills were done on Spark and must be repeated on it; one process: no horizontal scale-out; no Spark API for future stateful work | **Recommended**, after the steps below |
+| **D. Plain-Python poller** (`jobs/poller.py`) | Holds to ×80 at p95 ≤ 10.4 s (2,161 events/s, measured 19 Dec); breaks at ×160 (loads 1,669 of 4,320 events/s asked); ~1/50 of the memory; no checkpoint to drift (the database is the checkpoint); same writer and duplicate guards, so the same proofs apply to the data | Built today; the crash, alert and runbook drills were done on Spark and must be repeated on it; one process: no horizontal scale-out; no Spark API for future stateful work | **Recommended**, after the steps below |
 | **E. Spark with a queue (Kafka/Redpanda) instead of a folder** | No folder listing at all: built and measured in ADR-006, it held p95 7.6 s at ×40 (folder: 300 s) | A broker to run and keep redundant; same Spark memory (1.3 GiB); needs the shop export to publish to the queue | Viable later; not before the fashion sale (ADR-006) |
 
 ## When Spark *would* be justified (the flip points)
 Re-open this decision if any of these become true:
-- **Volume** beyond what one process handles: the poller used ~11% of one CPU at ×40 (1,081 events/s). Several times more is plausible but **untested**; measure before relying on it. Sustained thousands of events per second, or files too large for one process, is Spark territory.
+- **Volume above about 2,000 events/s sustained (≈ 75 × today's 27/s).** Measured on 19 December (`docs/reports/load_test_report.md`): the poller held ×80 (2,161 events/s, p95 9.9 s) and broke at ×160 (asked 4,320/s, loaded 1,669/s, p95 145 s). So the flip point lies between 2,024 and 4,320 events/s on this box; plan the move at **2,000 events/s**, the last rate measured to hold. Above it the answer is Spark on a queue (option E: no folder listing, several consumers), not Spark on the folder, which already fails from ×10.
 - **Stateful stream logic**: joins between streams, sessionisation, windows over hours with watermarks. That is where Spark earns its complexity; today all aggregation is a simple add in SQL.
 - **A partitioned queue with many consumers** where parallel, coordinated reading matters more than per-node cost. Measured in ADR-006: on a queue, Spark held ×40 at p95 7.6 s, so the folder listing, not Spark itself, set the limit found here.
 - **Team standard**: if the company already runs Spark clusters and on-call knows them, operating one more Spark job may be cheaper than operating a bespoke poller. Not the case here (one machine, no cluster).

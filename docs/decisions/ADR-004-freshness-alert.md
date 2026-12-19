@@ -10,7 +10,7 @@
 Built: `jobs/freshness_monitor.py`, service `freshness-monitor` in `docker-compose.yml` (profile `alerts`).
 
 ## Context
-Nana's promise is "numbers in the database within 30 seconds of the file landing" (see docs/reports/latency_report.md: p95 7.5 s when healthy). Stage 4 showed what breaks it: **the job not running**. A crash costs 40–70 s of freshness even with an immediate restart, and with nobody watching it costs everything until someone notices the scoreboard has stopped moving. Today, the person who notices is Nana's analyst, the customer of the data. The alert exists so that the data team finds out first.
+Nana's promise is "numbers in the database within 30 seconds of the file landing" (see docs/reports/latency_report.md: p95 7.5 s when healthy). Stage 4 showed what breaks it: **the job not running**. A crash costs 40–70 s of freshness even with an immediate restart (49.8 s after a 27 s outage on 19 December, with archiving on), and with nobody watching it costs everything until someone notices the scoreboard has stopped moving. Today, the person who notices is Nana's analyst, the customer of the data. The alert exists so that the data team finds out first.
 
 ## Decision
 

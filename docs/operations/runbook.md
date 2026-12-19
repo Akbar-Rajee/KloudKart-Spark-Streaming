@@ -109,7 +109,7 @@ Measured (Drill 1, 2026-12-17, `docs/operations/postmortem.md`): killed 6 ms int
 |---|---|---|
 | Parsing, cleaning, quarantine rules, the SQL that writes the scoreboard (all inside `foreachBatch`) | No | `ops stop`, deploy, `ops start`. If the change alters what past numbers *mean*, also rebuild the scoreboard (section 8) |
 | A different source (folder → Kafka), a different landing path or file pattern | **Yes** | procedure below |
-| Adding or changing a **Spark-side** aggregation (groupBy/window, watermark, dropDuplicates; new keys, new window size) | **Yes**: Spark refuses to start with a state-schema error, or worse, silently mixes old and new state | procedure below |
+| Adding or changing a **Spark-side** aggregation (groupBy/window, watermark, dropDuplicates; new keys, new window size) | **Yes**: Spark 4.1.3 fails the first batch loudly (rehearsed 2026-12-19, `evidence/stage8/drill2_stateful_2026-12-19/`): adding the operator gives `CANNOT_LOAD_STATE_STORE`, changing its key gives `STATE_STORE_KEY_SCHEMA_NOT_COMPATIBLE`. **Never** set `spark.sql.streaming.stateStore.stateSchemaCheck=false`, which the message suggests: it runs with mixed state | procedure below |
 
 **Procedure: deploy as a new query version (v1 → v2). Never delete v1's checkpoint to "make it start".**
 Rehearsed with archiving on (2026-12-18, a test database, a feed running throughout): every step below worked as written and reconciled (`evidence/stage8/drill2_archive_rehearsal_2026-12-18/`). First rehearsed in Drill 2 (2026-12-17) with the change "unique shoppers and buyers per category per minute" (`evidence/stage8/drill2_*`). **Stop at the first step that fails**: each step below says what success looks like.

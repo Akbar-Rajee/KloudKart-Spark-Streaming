@@ -1,7 +1,7 @@
 # Latency report — landed to queryable
 
 **Question:** is a shopper event queryable in PostgreSQL within **30 seconds** of its file landing?
-**Answer: yes, in steady operation, with wide margin** (p95 7.5 s, worst 14.8 s, 0 of 100 files over 30 s). It is **not** met while the job is down or restarting (a crash costs 40–70 s of freshness), which is what the freshness alert is for.
+**Answer: yes, in steady operation, with wide margin** (p95 7.5 s, worst 14.8 s, 0 of 100 files over 30 s). It is **not** met while the job is down or restarting: the job takes ~22-25 s to start, and files that land while it is down arrive late by the outage plus the start-up (40–70 s in the Stage 4 crash tests; 49.8 s worst after a 27 s outage on 19 December, back to normal in the next batch), which is what the freshness alert is for. With archiving on (from 18 December) steady-state p95 is 10.2 s over 15 minutes (19 December, `evidence/stage8/hardening_2026-12-19/`) and 12.4 s over 91 minutes on a busy laptop (`load_test_report.md`); the 7.5 s above was measured before archiving.
 
 ## Machine (every number below)
 Spark 4.1.3 container pinned to **2 CPUs / 4 GiB** (driver 2 GiB), local mode, `defaultParallelism=2`; PostgreSQL 16.16 on the same host with no CPU or memory limit. Host: Intel i7-10510U (4 cores / 8 threads), 31 GB RAM, Windows 11 + Docker Desktop (WSL2). `landing/` and `checkpoints/` are Windows bind mounts. Details: [evidence/environment.md](../../evidence/environment.md).
@@ -61,4 +61,4 @@ Warm-up itself takes ~13 s but happens before any file is waited on. `ops.sh sta
 | Listing a growing landing folder over the Windows bind mount | ~1–2.5 s with 100–200 files; **6.7–8.7 s with 540 files** (measured 2026-12-17 13:08, Stage 6); one batch reached 30.2 s | Many thousands of files (a full day is ~28,800 files at one per 3 s) | **Done 2026-12-18:** processed files are archived out of the watched folder (`CLEAN_SOURCE=archive`; 91 min at today's rate, 0 files over 30 s; `load_test_report.md`). A Docker volume for `landing/` remains an option; measured under load in the load test |
 | Trigger wait | 5 s worst case | — | Could go to 2 s; costs more empty listings |
 | A large catch-up batch after downtime | 23 files in 3.1 s; 33 files in 3.8 s | Hours of backlog | `maxFilesPerTrigger` bounds each batch; a 1,909-line catch-up batch took ~4 s end to end (~450 events/s, roughly 15–20× the normal feed rate) |
-| Job crash | 40–70 s for files landing during the outage | Any crash | Freshness alert + runbook |
+| Job crash | the outage plus ~22-25 s of start-up for files landing during it (40–70 s in Stage 4; 49.8 s after a 27 s outage, 19 Dec) | Any crash | Freshness alert + runbook |

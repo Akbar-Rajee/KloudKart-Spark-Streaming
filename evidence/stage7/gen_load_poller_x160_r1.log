@@ -1,0 +1,105 @@
+cohort   : Load_x160
+landing  : C:\Users\AkbarRajee\Desktop\KloudKart-Spark-Streaming\landing\load\r1\poller_x160
+duration : 15 min, paced to ~4320 events/s
+Ctrl-C to stop.
+
+  50 batches, 4254 rows, 4,319 events/s so far
+  100 batches, 8070 rows, 4,319 events/s so far
+  150 batches, 12402 rows, 4,319 events/s so far
+  200 batches, 16610 rows, 4,320 events/s so far
+  250 batches, 20716 rows, 4,320 events/s so far
+  300 batches, 24694 rows, 4,320 events/s so far
+  350 batches, 28731 rows, 4,320 events/s so far
+  400 batches, 32739 rows, 4,320 events/s so far
+  450 batches, 36421 rows, 4,320 events/s so far
+  500 batches, 40669 rows, 4,320 events/s so far
+  550 batches, 44793 rows, 4,320 events/s so far
+  600 batches, 48818 rows, 4,320 events/s so far
+  650 batches, 52877 rows, 4,320 events/s so far
+  700 batches, 56881 rows, 4,320 events/s so far
+  750 batches, 60731 rows, 4,320 events/s so far
+  800 batches, 64725 rows, 4,320 events/s so far
+  850 batches, 68930 rows, 4,318 events/s so far
+  900 batches, 73167 rows, 4,320 events/s so far
+  950 batches, 77097 rows, 4,320 events/s so far
+  1000 batches, 80880 rows, 4,311 events/s so far
+  1050 batches, 85186 rows, 4,320 events/s so far
+  1100 batches, 89114 rows, 4,320 events/s so far
+  1150 batches, 93259 rows, 4,320 events/s so far
+  1200 batches, 97400 rows, 4,320 events/s so far
+  1250 batches, 101265 rows, 4,320 events/s so far
+  1300 batches, 105301 rows, 4,320 events/s so far
+  1350 batches, 109490 rows, 4,320 events/s so far
+  1400 batches, 113794 rows, 4,320 events/s so far
+  1450 batches, 117812 rows, 4,320 events/s so far
+  1500 batches, 122066 rows, 4,320 events/s so far
+  1550 batches, 126275 rows, 4,320 events/s so far
+  1600 batches, 130276 rows, 4,320 events/s so far
+  1650 batches, 134255 rows, 4,320 events/s so far
+  1700 batches, 138586 rows, 4,320 events/s so far
+  1750 batches, 142669 rows, 4,320 events/s so far
+  1800 batches, 146743 rows, 4,320 events/s so far
+  1850 batches, 150842 rows, 4,320 events/s so far
+  1900 batches, 154787 rows, 4,319 events/s so far
+  1950 batches, 158895 rows, 4,320 events/s so far
+  2000 batches, 162711 rows, 4,320 events/s so far
+  2050 batches, 166625 rows, 4,315 events/s so far
+  2100 batches, 170698 rows, 4,320 events/s so far
+  2150 batches, 174826 rows, 4,320 events/s so far
+  2200 batches, 178462 rows, 4,320 events/s so far
+  2250 batches, 182543 rows, 4,320 events/s so far
+  2300 batches, 186441 rows, 4,320 events/s so far
+  2350 batches, 190186 rows, 4,320 events/s so far
+  2400 batches, 194282 rows, 4,320 events/s so far
+  2450 batches, 198283 rows, 4,320 events/s so far
+  2500 batches, 202077 rows, 4,320 events/s so far
+  2550 batches, 206236 rows, 4,320 events/s so far
+  2600 batches, 210167 rows, 4,320 events/s so far
+  2650 batches, 213939 rows, 4,320 events/s so far
+  2700 batches, 218225 rows, 4,320 events/s so far
+  2750 batches, 222527 rows, 4,320 events/s so far
+  2800 batches, 226489 rows, 4,320 events/s so far
+  2850 batches, 230634 rows, 4,320 events/s so far
+  2900 batches, 234546 rows, 4,320 events/s so far
+  2950 batches, 238463 rows, 4,320 events/s so far
+  3000 batches, 242190 rows, 4,320 events/s so far
+  3050 batches, 246137 rows, 4,320 events/s so far
+  3100 batches, 249960 rows, 4,320 events/s so far
+  3150 batches, 253627 rows, 4,320 events/s so far
+  3200 batches, 257759 rows, 4,320 events/s so far
+  3250 batches, 261758 rows, 4,320 events/s so far
+  3300 batches, 265803 rows, 4,320 events/s so far
+  3350 batches, 269753 rows, 4,319 events/s so far
+  3400 batches, 273698 rows, 4,320 events/s so far
+  3450 batches, 277513 rows, 4,320 events/s so far
+  3500 batches, 281550 rows, 4,320 events/s so far
+  3550 batches, 285491 rows, 4,320 events/s so far
+  3600 batches, 289595 rows, 4,320 events/s so far
+  3650 batches, 293503 rows, 4,320 events/s so far
+  3700 batches, 297496 rows, 4,320 events/s so far
+  3750 batches, 301513 rows, 4,320 events/s so far
+  3800 batches, 305425 rows, 4,320 events/s so far
+  3850 batches, 309670 rows, 4,320 events/s so far
+  3900 batches, 313642 rows, 4,320 events/s so far
+  3950 batches, 317739 rows, 4,320 events/s so far
+  4000 batches, 321445 rows, 4,320 events/s so far
+  4050 batches, 325582 rows, 4,320 events/s so far
+  4100 batches, 329645 rows, 4,320 events/s so far
+  4150 batches, 333486 rows, 4,320 events/s so far
+  4200 batches, 337749 rows, 4,320 events/s so far
+  4250 batches, 341504 rows, 4,320 events/s so far
+  4300 batches, 345719 rows, 4,320 events/s so far
+  4350 batches, 349544 rows, 4,320 events/s so far
+  4400 batches, 353481 rows, 4,320 events/s so far
+  4450 batches, 357441 rows, 4,320 events/s so far
+  4500 batches, 361356 rows, 4,320 events/s so far
+  4550 batches, 365163 rows, 4,320 events/s so far
+  4600 batches, 368931 rows, 4,320 events/s so far
+  4650 batches, 373107 rows, 4,320 events/s so far
+  4700 batches, 377304 rows, 4,320 events/s so far
+  4750 batches, 381372 rows, 4,320 events/s so far
+
+achieved 4,320 events/s against a target of 4320, over 89.2s. Well short of the target means the generator itself is the bottleneck.
+
+4800 file(s), 385543 row(s) written.
+Row counts are per file as written. What reaches your tables is your problem to account for.
