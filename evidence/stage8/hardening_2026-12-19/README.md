@@ -25,3 +25,20 @@ scoreboard did not move. Of the 238 bad lines, 155 were new to the quarantine an
 were already there (same line, same hash). Quarantine before: 856 rows; after: 1,011
 (invalid_quantity 515, truncated_row 253, invalid_event_time 243). **No row was deleted**
 from any table.
+
+## Final read-through (19 December, 02:00-02:20 UTC)
+
+The hygiene checklist's last checks, on a fresh clone of the pushed repository
+(`a9c3216`) in a separate folder, with its own containers and volumes (the live
+database was never touched):
+
+| Check | Result |
+|---|---|
+| Follow the README exactly, using only `.env.example` (a generated test password) | image built, schema and seed applied (`sql/001`-`007`, exit 0), smoke test passed, alerts `healthy`, job started on v1 as the README says; after a 3-minute feed: `process : running`, `RECONCILIATION PASS` (60 files, 4,714 events) |
+| Kill the job mid-feed (`ops.sh kill`, i.e. `kill -9`), then `ops.sh start` | killed at 6,191 events; restart guard ok (checkpoint and database both at batch 48); after the feed: 8,366 expected = 8,366 raw = 8,366 on the scoreboard, `RECONCILIATION PASS` |
+| Break source columns: a file with a NUL byte, a short row, a quantity `two` and a quantity `999999` | every line quarantined with its reason (`contains_nul`, `truncated_row`, `invalid_quantity`, `implausible_quantity`), none loaded, 0 job failures, `RECONCILIATION PASS` |
+
+One note: the compose file's database has a fixed container name
+(`kloudkart_analytics`, as supplied), so a second copy of the lab cannot start
+on the same machine while the first copy's container exists. The test used a
+one-off override for that name only; the supplied name is kept.
